@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  workers: 4,
+  reporter: [['list'], ['json', { outputFile: 'test-results/results.json' }]],
   use: {
     channel: 'chrome',
     baseURL: 'http://127.0.0.1:5173',
