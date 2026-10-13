@@ -1,0 +1,58 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { recipes } from '../../src/audio/recipes';
+import { KEYS, SCALES, deg, clamp, mtof } from '../../src/audio/theory';
+import type { ModuleId } from '../../src/content/types';
+import { traceRecipe, type Recipe } from './recipe-trace';
+
+const prototype = readFileSync('prototype/hum.html', 'utf8');
+const declaration = prototype.slice(
+  prototype.indexOf('const RECIPES ='),
+  prototype.indexOf('/* ===', prototype.indexOf('const RECIPES =')),
+);
+const original = new Function(
+  'KEYS',
+  'SC',
+  'deg',
+  'clamp',
+  'mtof',
+  'E',
+  `${declaration}; return RECIPES;`,
+)(KEYS, SCALES, deg, clamp, mtof, { ctx: { currentTime: 0 } }) as Record<
+  ModuleId,
+  Recipe
+>;
+
+describe('audio recipe migration contract', () => {
+  for (const id of Object.keys(recipes) as ModuleId[])
+    it(`${id}: preserves reference parameters and random calls for 120 seconds`, () => {
+      const reference = traceRecipe(original[id], id, 427);
+      const actual = traceRecipe(recipes[id], id, 427);
+      if (id === 'cradle') {
+        // Q8 only changes melody pitch and the ripple height derived from pitch.
+        for (const trace of [reference, actual])
+          for (const call of trace.calls) {
+            if (call.voice === 'pluck' && call.options.layer === 'mel') {
+              call.args[0] = 0;
+              delete call.options.ry;
+            }
+          }
+      }
+      expect(actual).toEqual(reference);
+    });
+  it('keeps all audio sources independent of the application and interface', () => {
+    function files(dir: string): string[] {
+      return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory()
+          ? files(`${dir}/${entry.name}`)
+          : [`${dir}/${entry.name}`],
+      );
+    }
+    for (const file of files('src/audio')) {
+      const source = readFileSync(file, 'utf8');
+      expect(source, file).not.toMatch(/from\s+['"][^'"]*\/(app|ui)\//);
+      if (file.includes('/recipes/'))
+        expect(source, file).not.toContain('Math.random');
+    }
+  });
+});

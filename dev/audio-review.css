@@ -1,0 +1,33 @@
+#review {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top)) 16px
+    calc(24px + env(safe-area-inset-bottom));
+}
+#review h1 {
+  font-size: 24px;
+  font-weight: 500;
+}
+#review h2 {
+  font-size: 18px;
+  font-weight: 500;
+}
+#review p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--fg);
+}
+#review nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+#review a {
+  color: var(--fg);
+  padding: 10px 0;
+  font-size: 14px;
+}
+#review .btn {
+  margin-top: 24px;
+}

@@ -30,3 +30,21 @@ export function newSeed(
   if (choices.length === 0) throw new RangeError('All seeds are avoided');
   return pick(random, choices);
 }
+
+export function preferredSeed(
+  { liked, avoided }: { liked: readonly number[]; avoided: readonly number[] },
+  random: Random = Math.random,
+): number {
+  const blocked = new Set(avoided);
+  const preferred = liked.filter((seed) => !blocked.has(seed));
+  if (preferred.length > 0 && random() < 0.3) {
+    const center = pick(random, preferred);
+    const candidate = Math.max(
+      1,
+      Math.min(9999, center + Math.floor(random() * 101) - 50),
+    );
+    if (!blocked.has(candidate)) return candidate;
+  }
+  // QUESTION(Q7): A blocked preferred candidate falls back to an allowed seed.
+  return newSeed(avoided, random);
+}
