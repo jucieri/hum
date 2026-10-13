@@ -113,8 +113,9 @@ export function system(app: AppContext, player: Playback): void {
       return;
     }
     if (
-      (state === 'interrupted' || state === 'suspended') &&
-      (s.playback === 'playing' || s.playback === 'fading')
+      (state === 'interrupted' &&
+        (s.playback === 'playing' || s.playback === 'fading')) ||
+      (state === 'suspended' && app.engine.playing)
     )
       player.interrupt();
   });

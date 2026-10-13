@@ -13,6 +13,8 @@ npm run dev
 
 打开命令输出的本地地址。首次播放需要点击播放按钮；数据保存在当前浏览器的 `hum:v1`，启动页标记只使用会话键 `hum:splash`。
 
+手机实测请用 HTTPS 部署地址。
+
 ## 检查与构建
 
 ```sh
@@ -51,9 +53,9 @@ npm run build:single
 
 原交接 README 按原字节保存在 `docs/HANDOFF.md`。实现状态看 `docs/TASKS.md`，差异及取舍看 `docs/QUESTIONS.md`，测试证据看 `docs/CHANGELOG.md`。交给 Claude 的材料说明见 `docs/REVIEW.md`。
 
-设计方复核见 `docs/REVIEW-2026-10-13.md`，当前规则为 DESIGN v0.3。T9 修复实时声音连接、媒体恢复、耳机测试、触感、密度反馈及场景时长，最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
+设计方复核见 `docs/REVIEW-2026-10-13.md` 和 `docs/REVIEW-2026-10-13-T9.md`，当前规则为 DESIGN v0.3.1。T10 修复定时结束的中断误报和字体阻塞首屏，最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
 
-Q1–Q14 已有设计裁定；T9 新遇到的数值稳定性选择记在 Q15，未放宽采样差阈值。实体手机验证仍需按 `docs/DEVICE_CHECK.md` 记录，不能用桌面测试替代；完成这些设备验证后再对外发布。
+Q1–Q15 已有设计裁定，均已落实。实体手机验证仍需按 `docs/DEVICE_CHECK.md` 的八项记录，不能用桌面测试替代；完成这些设备验证后再对外发布。私有 HTTPS 测试入口及发布进度见 `docs/DEPLOYMENT.md`。
 
 ## 本地接收复核文件
 

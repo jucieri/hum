@@ -2,7 +2,7 @@
 
 按顺序做。每个任务的「验收」全部打勾才算完成（打勾方式：把 `- [ ]` 改成 `- [x]`）。规则见根目录 `AGENTS.md`，设计见 `docs/DESIGN.md`。
 
-当前状态（2026-10-13）：T1–T8 验收清单全部勾选。用户已确认七个声景全部试听且两版没区别；设计取舍和设备验证边界仍保留在 `docs/QUESTIONS.md`、`docs/REVIEW.md` 中供独立复核。
+当前状态（2026-10-13）：T1–T10 验收清单全部勾选。T9 与 Q15 已获设计方接受；T10 的 111 项单元／契约测试、88 项浏览器测试及真实字体截图对照通过。实体手机验证仍未完成，HTTPS 部署状态见 `docs/DEPLOYMENT.md`。
 
 2026-10-13 复核：结论、问题清单和 Q1–Q14 裁定见 `docs/REVIEW-2026-10-13.md`。新增 T9，完成前不对外发布。
 
@@ -297,9 +297,9 @@
 
 **验收：**
 
-- [ ] 单元测试：`fading` 中、`engine.playing` 为 false 时收到 `suspended`，不调用 `interrupt()`，不弹任何提示；之后状态正常变成 `paused`。
-- [ ] 单元测试：`playing` 中、`engine.playing` 为 true 时收到 `suspended` 或 `interrupted`，进入 `interrupted` 并提示 `audioFailed`。
-- [ ] 浏览器测试：用真实 AudioContext 跑 10 次「1 分钟定时 → 到点淡出」（可用 DEV 加速，但 8 秒淡出和 8.15 秒 suspend 必须是真实时间），10 次都只出现「定时到了，声音正在淡出」，没有出现 `audioFailed` 文案。
-- [ ] 浏览器测试：把 `fonts.googleapis.com` 的请求挂起、永不返回，首页在 2 秒内出现、能点播放；普通构建和单文件构建各测一次。
-- [ ] 字体可用时，界面字体和截图与 T9 一致。
-- [ ] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。
+- [x] 单元测试：`fading` 中、`engine.playing` 为 false 时收到 `suspended`，不调用 `interrupt()`，不弹任何提示；之后状态正常变成 `paused`。
+- [x] 单元测试：`playing` 中、`engine.playing` 为 true 时收到 `suspended` 或 `interrupted`，进入 `interrupted` 并提示 `audioFailed`。
+- [x] 浏览器测试：用真实 AudioContext 跑 10 次「1 分钟定时 → 到点淡出」（可用 DEV 加速，但 8 秒淡出和 8.15 秒 suspend 必须是真实时间），10 次都只出现「定时到了，声音正在淡出」，没有出现 `audioFailed` 文案。
+- [x] 浏览器测试：把 `fonts.googleapis.com` 的请求挂起、永不返回，首页在 2 秒内出现、能点播放；普通构建和单文件构建各测一次。
+- [x] 字体可用时，界面字体和截图与 T9 一致。
+- [x] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。

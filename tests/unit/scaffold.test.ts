@@ -155,7 +155,7 @@ describe('T1 design and project contract', () => {
   it('retains the original font requests, viewport and title', () => {
     const entry = read('index.html');
     for (const match of reference.matchAll(/<link[^>]+href="([^"]+)"/g)) {
-      expect(entry).toContain(match[1]);
+      expect(entry + read('src/main.ts')).toContain(match[1]);
     }
     expect(entry).toContain('<title>hum 声景</title>');
     expect(entry).toContain('viewport-fit=cover');

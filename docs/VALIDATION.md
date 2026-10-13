@@ -1,3 +1,48 @@
+# T10 自动验收记录 — 2026-10-13
+
+当前基于 DESIGN v0.3.1。以下 T10 数据来自本次运行；后文 T9 记录保留为历史。Windows 桌面 Chrome 的 mobile/desktop 是 390×844、1280×800 两种视口，不是实体手机。
+
+- npm run check：111 项单元／契约测试通过，13 个测试文件；规定纯函数行覆盖率 100%。
+- npm run e2e：88 项通过，失败、跳过和重试后通过均为 0，耗时 260.38 秒；包含普通与单文件构建。
+- 新增单元回归专门覆盖：8.15 秒收到主动 suspended、9 秒才发生下一 UI tick 的空档；没有 interrupt 或 toast，最终 paused。真实 suspended/interrupted 仍进入中断状态；淡出中的 interrupted 仍提示。
+
+## F10 真实 AudioContext 定时回归
+
+两个视口分别连续跑 10 次“专注 1 分钟”。仅 DEV 计时按 60 倍加速；master 的 8 秒淡出及 8.15 秒 suspend 使用真实时间，没有伪造状态或缩短音频等待。每次只出现一次到点提示，没有 audioFailed，最终 engine.playing=false、AudioContext=suspended、应用 paused。
+
+| 视口    | 次数 | 从到点提示至真实 suspend 的范围 | 错误中断提示 |
+| ------- | ---: | ------------------------------: | -----------: |
+| mobile  |   10 |                8149.6–8161.2 ms |            0 |
+| desktop |   10 |                8149.9–8165.3 ms |            0 |
+
+测试位置：tests/unit/suspend-state.test.ts、tests/e2e/timer-suspend.spec.ts。
+
+## F11 字体服务不可达与可用
+
+字体样式表请求被挂起直到页面关闭，没有立即失败或返回空 CSS；仍可进入首页并点击播放。测量使用已完成引导的本地状态并跳过已见过的启动页，从导航开始计时。
+
+| 视口    | 普通构建首页 | 单文件首页 | 播放     |
+| ------- | -----------: | ---------: | -------- |
+| mobile  |       150 ms |     145 ms | 两者通过 |
+| desktop |       158 ms |     145 ms | 两者通过 |
+
+普通构建的 serviceWorker.ready 同样通过，字体挂起不阻塞离线安装。以上为本机首屏指标，不冒充北京手机流量的结果。
+
+字体可用验证：从原 Google Fonts URL 获取三种原字体及全部九个字重文件，缓存到忽略目录 output/t10-font-cache，仅供测试路由返回。未加入应用构建或 Git。与未改的 T9 单文件交付版逐页对照，五页面（首页、声景、收藏、记录、设置）× 两视口共 10 组 PNG 字节完全相同，确认 Figtree、IBM Plex Mono、Noto Sans SC 实际加载，测试脚本为 tests/manual/font-parity.mjs。第一次后台页截图等待帧超时；切换页面到前台后重跑全部十组通过，已查看首页手机截图。
+
+复跑附加对照：准备原 T9 单文件为 output/t9-font-baseline.html、原字体响应为 output/t10-google-fonts.css，并按 CSS 内 URL 文件名缓存字体到 output/t10-font-cache，然后运行 node tests/manual/font-parity.mjs。普通 E2E 不依赖 Google 实时可用。
+
+## 保留回归与构建
+
+- 七声景标准／省电两次渲染轨迹相同，最大重复采样差 7.451e-8，低于 1e-6；峰值、RMS、有限性、相邻差均通过。冻结 T8 的 120 秒事件轨迹保持相同。
+- 实时 20 秒压力：mobile 0 个静音块、0 个无输入块；desktop 0 个静音块、0 个无输入块。
+- 耳机隔离、媒体动作、WakeLock、axe、全部页面／抽屉、普通版离线、单文件、50 次切换清理全部通过。
+- JS gzip 34,054 字节，CSS gzip 4,765 字节。主线程占用 mobile 6.07%、desktop 6.02%。
+- 原型 SHA-256 未变：b0a1b378ff17afbf5da563ea1234d6b8cba395dd9b62ca6f1f21143dd8ce8bce。
+- Q15 已由 T9 复核接受。实体设备八项仍未实测；HTTPS 部署进度见 DEPLOYMENT.md。
+
+---
+
 # T9 自动验收记录 — 2026-10-13
 
 按 AGENTS 新版、DESIGN v0.3 和 T9 验收。数据来自本次实际输出。测试环境为同一台 Windows Chrome，mobile / desktop 分别为 390×844、1280×800 视口，不代表实体手机。
