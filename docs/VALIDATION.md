@@ -44,7 +44,7 @@ CSS 压缩口径的歧义见 QUESTIONS.md Q14；报告同时保留原始字节�
 ## 布局对照与仍待验证
 
 - 两种视口所有对照区域的最大矩形差为 0px；比较已应用 Q1–Q3 的硬规则替换，明确的新增功能另行处理，不是原型原始像素整体一致的声明。
-- 声音的实际人耳比较仍待 AUDIO_REVIEW.md 填写。
+- 用户已反馈两版几乎没有差异，实际主观结论见 AUDIO_REVIEW.md；七个声景逐项覆盖尚未确认，不由本自动报告代为证明。
 - Chrome 原生媒体元数据和 WakeLockSentinel 已测试；手机锁屏外观、真实来电及物理振动未做设备观察。
 - prototype/hum.html SHA-256：b0a1b378ff17afbf5da563ea1234d6b8cba395dd9b62ca6f1f21143dd8ce8bce。
 - 原 README 原样移动到 HANDOFF.md，SHA-256：863158ebf59003528f1a2227e7484bf80136ab5d6da3a924a4915af7b1628bad。

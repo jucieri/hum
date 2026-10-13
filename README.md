@@ -51,7 +51,7 @@ npm run build:single
 
 原交接 README 按原字节保存在 `docs/HANDOFF.md`。实现状态看 `docs/TASKS.md`，差异及取舍看 `docs/QUESTIONS.md`，测试证据看 `docs/CHANGELOG.md`。交给 Claude 的材料说明见 `docs/REVIEW.md`。
 
-**T8 人耳试听仍待完成。** 自动音频检查不能代替听感，按 `docs/AUDIO_REVIEW.md` 逐项填写后才能将最终人耳验收打勾。手机锁屏外观、真实来电和物理触感未做实体设备观察，浏览器接口与触摸模拟已有测试。
+**已收到「两版几乎没有差异」的用户总体试听反馈。** 七个声景的逐项覆盖尚未确认，T8 人耳项暂未勾选，实际记录见 `docs/AUDIO_REVIEW.md`。手机锁屏外观、真实来电和物理触感未做实体设备观察，浏览器接口与触摸模拟已有测试。
 
 ## 致谢
 
