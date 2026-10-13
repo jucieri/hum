@@ -1,0 +1,57 @@
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 6px 6px 6px 22px;
+  background: var(--surface);
+  transition: border-color var(--t-state);
+}
+.ask:focus-within {
+  border-color: var(--fg);
+}
+.ask input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 0;
+  outline: none;
+}
+.ask input::placeholder {
+  color: var(--muted);
+}
+.ask button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 13px;
+  transition:
+    color var(--t-state),
+    border-color var(--t-state);
+}
+.hint:hover {
+  color: var(--fg);
+  border-color: var(--line-2);
+}

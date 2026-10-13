@@ -1,0 +1,128 @@
+.sec-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  gap: 12px;
+}
+.sec-h h2 {
+  font-size: 23px;
+  font-weight: 500;
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+.en {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.dials {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  padding-block: 4px;
+}
+.dials::-webkit-scrollbar,
+.scns::-webkit-scrollbar {
+  display: none;
+}
+.dial {
+  flex: none;
+  width: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px; /* QUESTION(Q3): Follow hard rules; see docs/QUESTIONS.md. */
+  font-size: 14px;
+}
+.dial .ic {
+  width: 60px;
+  height: 60px; /* QUESTION(Q2): Follow hard rules; see docs/QUESTIONS.md. */
+  transition:
+    transform calc(var(--t-sheet) * 0.875) var(--ease),
+    filter calc(var(--t-sheet) * 0.875);
+}
+.dial:hover .ic {
+  transform: scale(1.05);
+}
+.dial[aria-current='true'] .ic {
+  /* QUESTION(Q1): Follow hard rules; see docs/QUESTIONS.md. */
+  filter: drop-shadow(0 0 9px var(--glow));
+}
+.dial span {
+  white-space: nowrap;
+}
+.special {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.card {
+  min-width: 0;
+  text-align: left;
+  padding: 16px 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 26px; /* QUESTION(Q1): Follow hard rules; see docs/QUESTIONS.md. */
+  background: radial-gradient(130% 90% at 15% 0%, var(--line), transparent 60%),
+    var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 18px; /* QUESTION(Q2): Follow hard rules; see docs/QUESTIONS.md. */
+  transition:
+    border-color calc(var(--t-press) * 2),
+    transform calc(var(--t-sheet) * 0.875) var(--ease);
+}
+.card:hover {
+  border-color: var(--line-2);
+  transform: translateY(-2px);
+}
+.card[aria-current='true'] {
+  border-color: var(--fg);
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.card .ic {
+  width: 52px;
+  height: 52px;
+}
+.tag {
+  font-family: var(
+    --f-mono
+  ); /* QUESTION(Q3): Follow hard rules; see docs/QUESTIONS.md. */
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.card-nm {
+  font-size: 19px;
+  font-weight: 500;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+@media (max-width: 350px) {
+  .special {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,13 @@
+# Preserve the supplied design references byte-for-byte.
+AGENTS.md
+README.md
+prototype/
+docs/DESIGN.md
+node_modules/
+dist/
+dist-single/
+coverage/
+playwright-report/
+test-results/
+output/
+package-lock.json

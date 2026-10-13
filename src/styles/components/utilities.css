@@ -1,0 +1,18 @@
+.muted {
+  color: var(--muted);
+}
+.note {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.link {
+  color: var(--muted);
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.link:hover {
+  color: var(--fg);
+}

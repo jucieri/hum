@@ -1,0 +1,45 @@
+.scns {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  padding-block: 2px;
+}
+.scn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 8px;
+  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  transition: border-color var(--t-state);
+  text-align: left;
+}
+.scn:hover {
+  border-color: var(--line-2);
+}
+.scn .ic {
+  width: 36px;
+  height: 36px;
+}
+.scn b {
+  font-weight: 500;
+  font-size: 15px;
+}
+.scn .sub {
+  font-family: var(
+    --f-mono
+  ); /* QUESTION(Q3): Follow hard rules; see docs/QUESTIONS.md. */
+  font-size: 12px;
+  color: var(--muted);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}

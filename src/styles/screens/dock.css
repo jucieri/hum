@@ -1,0 +1,65 @@
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 28px 16px calc(14px + env(safe-area-inset-bottom, 0px)); /* QUESTION(Q1): Follow hard rules; see docs/QUESTIONS.md. */
+  background: linear-gradient(to top, var(--bg) 62%, transparent);
+  pointer-events: none;
+}
+.mini {
+  pointer-events: auto;
+  max-width: 488px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border-radius: 34px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+}
+.mini-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border-radius: 28px;
+}
+.mini .ic {
+  width: 50px;
+  height: 50px;
+  flex: none;
+}
+.mini-st {
+  /* QUESTION(Q3): Follow hard rules; see docs/QUESTIONS.md. */
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mini-nm {
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini .round.light {
+  width: 54px;
+  height: 54px;
+}
+.dock-meta {
+  pointer-events: auto;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 10px;
+  font-family: var(
+    --f-mono
+  ); /* QUESTION(Q3): Follow hard rules; see docs/QUESTIONS.md. */
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,68 @@
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.mark svg {
+  width: 26px;
+  height: 26px; /* QUESTION(Q2): Follow hard rules; see docs/QUESTIONS.md. */
+  transition: filter var(--t-sheet);
+}
+body.is-playing .mark svg {
+  filter: drop-shadow(
+    0 0 6px var(--glow)
+  ); /* QUESTION(Q2): Follow hard rules; see docs/QUESTIONS.md. */
+  animation: breathe calc(var(--t-sheet) * 8) var(--ease) infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.08);
+  }
+}
+.top-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 44px;
+  height: 44px;
+}
+.ring b {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.hello h1 {
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  margin: 0;
+  text-wrap: balance;
+}
+.hello p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  max-width: 34ch;
+}

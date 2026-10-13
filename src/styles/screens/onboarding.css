@@ -1,0 +1,124 @@
+.ob {
+  min-height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.ob-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--faint);
+  transition: width var(--t-state);
+}
+.dots i.on {
+  background: var(--fg);
+  width: 20px;
+}
+.ob-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ob-body h1 {
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+  text-wrap: balance;
+}
+.ob-body > p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 34ch;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  transition:
+    background var(--t-state),
+    color var(--t-state);
+}
+.goal .ic {
+  width: 34px;
+  height: 34px;
+}
+.goal[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.ears {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-block: 24px 8px;
+}
+.ear {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  position: relative;
+}
+.ear b {
+  /* QUESTION(Q3): Follow hard rules; see docs/QUESTIONS.md. */
+  font-size: 32px;
+  font-weight: 400;
+}
+.ear small {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+}
+.ear::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid var(--fg);
+  opacity: 0;
+}
+.ear.ping::after {
+  /* QUESTION(Q2): Follow hard rules; see docs/QUESTIONS.md. */
+  animation: ping calc(var(--t-press) * 6) var(--ease);
+}
+@keyframes ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.phase-row.now .row-t {
+  font-weight: 500;
+}
+.ob-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

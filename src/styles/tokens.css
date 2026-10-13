@@ -1,0 +1,27 @@
+:root {
+  --bg: #000;
+  --surface: #0c0c0d;
+  --raised: #171719;
+  --raised-2: #232326;
+  --hover: #2e2e32;
+  --line: rgba(255, 255, 255, 0.13);
+  --line-2: rgba(255, 255, 255, 0.3);
+  --fg: #f3f3f1;
+  --muted: #8e8e93;
+  --faint: #4d4d52;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --glow: rgba(255, 255, 255, 0.28);
+  --orb-1: #1d1d20;
+  --orb-2: #121214;
+  --orb-3: #09090a;
+  --f-ui: 'Figtree', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', system-ui, sans-serif;
+  --f-mono: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas,
+    monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-press: 150ms;
+  --t-state: 250ms;
+  --t-sheet: 400ms;
+  --t-layer: 550ms;
+  color-scheme: dark;
+}

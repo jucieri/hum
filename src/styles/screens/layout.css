@@ -1,0 +1,11 @@
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 20px 176px;
+}
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}

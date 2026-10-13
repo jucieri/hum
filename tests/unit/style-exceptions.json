@@ -1,0 +1,146 @@
+[
+  {
+    "selector": ".round.light:hover",
+    "property": "background",
+    "before": "#fff",
+    "after": "var(--fg)"
+  },
+  {
+    "selector": ".mark svg",
+    "property": "transition",
+    "before": "filter .4s",
+    "after": "filter var(--t-sheet)"
+  },
+  {
+    "selector": "body.is-playing .mark svg",
+    "property": "animation",
+    "before": "breathe 3.2s ease-in-out infinite",
+    "after": "breathe calc(var(--t-sheet) * 8) var(--ease) infinite"
+  },
+  {
+    "selector": ".dial",
+    "property": "font-size",
+    "before": "13.5px",
+    "after": "14px"
+  },
+  {
+    "selector": ".dial .ic",
+    "property": "transition",
+    "before": "transform .35s var(--ease),filter .35s",
+    "after": "transform calc(var(--t-sheet) * 0.875) var(--ease),filter calc(var(--t-sheet) * 0.875)"
+  },
+  {
+    "selector": ".dial[aria-current=\"true\"] .ic",
+    "property": "filter",
+    "before": "drop-shadow(0 0 9px rgba(255,255,255,.45))",
+    "after": "drop-shadow(0 0 9px var(--glow))"
+  },
+  {
+    "selector": ".card",
+    "property": "background",
+    "before": "radial-gradient(130% 90% at 15% 0%,rgba(255,255,255,.08),transparent 60%),var(--surface)",
+    "after": "radial-gradient(130% 90% at 15% 0%,var(--line),transparent 60%),var(--surface)"
+  },
+  {
+    "selector": ".card",
+    "property": "transition",
+    "before": "border-color .3s,transform .35s var(--ease)",
+    "after": "border-color calc(var(--t-press) * 2),transform calc(var(--t-sheet) * 0.875) var(--ease)"
+  },
+  {
+    "selector": ".tag",
+    "property": "font-size",
+    "before": "10.5px",
+    "after": "11px"
+  },
+  {
+    "selector": ".scn .sub",
+    "property": "font-size",
+    "before": "11.5px",
+    "after": "12px"
+  },
+  {
+    "selector": ".sub-top",
+    "property": "background",
+    "before": "linear-gradient(var(--bg) 72%,rgba(0,0,0,0))",
+    "after": "linear-gradient(var(--bg) 72%,transparent)"
+  },
+  {
+    "selector": ".ear b",
+    "property": "font-size",
+    "before": "28px",
+    "after": "32px"
+  },
+  {
+    "selector": ".ear.ping::after",
+    "property": "animation",
+    "before": "ping .9s var(--ease)",
+    "after": "ping calc(var(--t-press) * 6) var(--ease)"
+  },
+  {
+    "selector": ".splash",
+    "property": "transition",
+    "before": "opacity .6s",
+    "after": "opacity calc(var(--t-press) * 4)"
+  },
+  {
+    "selector": ".orb",
+    "property": "box-shadow",
+    "before": "inset 0 2px 18px rgba(255,255,255,.06)",
+    "after": "inset 0 2px 18px var(--line)"
+  },
+  {
+    "selector": ".splash h1",
+    "property": "font-size",
+    "before": "46px",
+    "after": "36px"
+  },
+  {
+    "selector": ".dock",
+    "property": "background",
+    "before": "linear-gradient(to top,var(--bg) 62%,rgba(0,0,0,0))",
+    "after": "linear-gradient(to top,var(--bg) 62%,transparent)"
+  },
+  {
+    "selector": ".mini-st",
+    "property": "font-size",
+    "before": "12.5px",
+    "after": "13px"
+  },
+  {
+    "selector": ".dock-meta",
+    "property": "font-size",
+    "before": "11.5px",
+    "after": "12px"
+  },
+  {
+    "selector": ".p-meta",
+    "property": "font-size",
+    "before": "11.5px",
+    "after": "12px"
+  },
+  {
+    "selector": ".wisdom",
+    "property": "transition",
+    "before": "opacity .9s",
+    "after": "opacity calc(var(--t-press) * 6)"
+  },
+  {
+    "selector": ".c-item",
+    "property": "transition",
+    "before": "color .3s,box-shadow .4s,transform .4s var(--ease)",
+    "after": "color calc(var(--t-press) * 2),box-shadow var(--t-sheet),transform var(--t-sheet) var(--ease)"
+  },
+  {
+    "selector": ".mix-row small",
+    "property": "font-size",
+    "before": "12.5px",
+    "after": "13px"
+  },
+  {
+    "selector": ".toast",
+    "property": "transition",
+    "before": "opacity .35s,transform .35s var(--ease)",
+    "after": "opacity calc(var(--t-sheet) * 0.875),transform calc(var(--t-sheet) * 0.875) var(--ease)"
+  }
+]
