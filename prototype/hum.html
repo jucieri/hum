@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
+<title>hum 声景</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<style>
+/* hum prototype v0.2 — visual and behavioural reference for docs/DESIGN.md.
+   Layout: one phone-width column (max 520px). Screens swap inside #app; the player is a full-screen layer;
+   bottom sheets sit above everything. All graphics are hairline white on black (single dark theme by design). */
+:root{
+  --bg:#000;
+  --surface:#0c0c0d;
+  --raised:#171719;
+  --raised-2:#232326;
+  --hover:#2e2e32;
+  --line:rgba(255,255,255,.13);
+  --line-2:rgba(255,255,255,.3);
+  --fg:#f3f3f1;
+  --muted:#8e8e93;
+  --faint:#4d4d52;
+  --scrim:rgba(0,0,0,.62);
+  --glow:rgba(255,255,255,.28);
+  --orb-1:#1d1d20;
+  --orb-2:#121214;
+  --orb-3:#09090a;
+  --f-ui:"Figtree","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --t-press:150ms; --t-state:250ms; --t-sheet:400ms; --t-layer:550ms;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px;border-radius:12px}
+svg{display:block}
+[hidden]{display:none!important}
+.rm *,.rm *::before,.rm *::after{transition-duration:.01ms!important;animation:none!important}
+
+.app{max-width:520px;margin:0 auto;padding-inline:16px;padding-block:20px 176px}
+.screen{display:flex;flex-direction:column;gap:32px}
+.muted{color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:0}
+.link{color:var(--muted);font-size:14px;display:inline-flex;align-items:center;gap:2px}
+.link:hover{color:var(--fg)}
+
+/* ---------- primitives ---------- */
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--raised-2);flex:none;transition:background var(--t-state),transform var(--t-press)}
+.round:hover{background:var(--hover)}
+.round:active{transform:scale(.94)}
+.round.light{background:var(--fg);color:var(--bg)}
+.round.light:hover{background:#fff}
+.round[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.pill{border:1px solid var(--line-2);border-radius:999px;padding:8px 16px;font-size:14px;display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;transition:background var(--t-state),color var(--t-state),border-color var(--t-state)}
+.pill:hover{border-color:var(--fg)}
+.pill[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;padding:6px 14px;border-radius:999px;font-size:14px;color:var(--muted);transition:background var(--t-state),color var(--t-state)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.screen>.seg{align-self:flex-start}
+.btn{height:54px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:16px;font-weight:500;width:100%;transition:transform var(--t-press)}
+.btn:active{transform:scale(.98)}
+.switch{width:50px;height:30px;border-radius:999px;background:var(--raised-2);position:relative;flex:none;transition:background var(--t-state)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:transform var(--t-state) var(--ease),background var(--t-state)}
+.switch[aria-checked="true"]{background:var(--fg)}
+.switch[aria-checked="true"]::after{transform:translateX(20px);background:var(--bg)}
+input[type=range]{accent-color:var(--fg);width:100%}
+.ic{display:block}
+.ic-wrap{width:48px;height:48px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:50%;flex:none}
+
+/* ---------- home ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mark{display:flex;align-items:center;gap:9px;font-weight:600;font-size:21px;letter-spacing:-.03em}
+.mark svg{width:26px;height:26px;transition:filter .4s}
+body.is-playing .mark svg{filter:drop-shadow(0 0 6px var(--glow));animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.08)}}
+.top-r{display:flex;align-items:center;gap:10px}
+.ring{width:44px;height:44px;border-radius:50%;position:relative;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:44px;height:44px}
+.ring b{font-family:var(--f-mono);font-size:11px;font-weight:500;font-variant-numeric:tabular-nums}
+.hello h1{font-size:36px;font-weight:500;letter-spacing:-.025em;line-height:1.1;margin:0;text-wrap:balance}
+.hello p{margin:10px 0 0;color:var(--muted);max-width:34ch}
+.ask{display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:999px;padding:6px 6px 6px 22px;background:var(--surface);transition:border-color var(--t-state)}
+.ask:focus-within{border-color:var(--fg)}
+.ask input{flex:1;min-width:0;background:none;border:0;color:var(--fg);font:inherit;font-size:16px;padding:10px 0;outline:none}
+.ask input::placeholder{color:var(--muted)}
+.ask button{width:44px;height:44px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;flex:none}
+.hints{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hint{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 13px;transition:color var(--t-state),border-color var(--t-state)}
+.hint:hover{color:var(--fg);border-color:var(--line-2)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;gap:12px}
+.sec-h h2{font-size:23px;font-weight:500;margin:0;letter-spacing:-.015em}
+.en{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-weight:400}
+.dials{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;padding-block:4px}
+.dials::-webkit-scrollbar,.scns::-webkit-scrollbar{display:none}
+.dial{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13.5px}
+.dial .ic{width:60px;height:60px;transition:transform .35s var(--ease),filter .35s}
+.dial:hover .ic{transform:scale(1.05)}
+.dial[aria-current="true"] .ic{filter:drop-shadow(0 0 9px rgba(255,255,255,.45))}
+.dial span{white-space:nowrap}
+.special{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{min-width:0;text-align:left;padding:16px 16px 18px;border:1px solid var(--line);border-radius:26px;background:radial-gradient(130% 90% at 15% 0%,rgba(255,255,255,.08),transparent 60%),var(--surface);display:flex;flex-direction:column;gap:18px;transition:border-color .3s,transform .35s var(--ease)}
+.card:hover{border-color:var(--line-2);transform:translateY(-2px)}
+.card[aria-current="true"]{border-color:var(--fg)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card .ic{width:52px;height:52px}
+.tag{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.card-nm{font-size:19px;font-weight:500;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card p{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+@media (max-width:350px){.special{grid-template-columns:1fr}}
+.scns{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;padding-block:2px}
+.scn{flex:none;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border-radius:999px;background:var(--raised);border:1px solid var(--line);transition:border-color var(--t-state);text-align:left}
+.scn:hover{border-color:var(--line-2)}
+.scn .ic{width:36px;height:36px}
+.scn b{font-weight:500;font-size:15px}
+.scn .sub{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.stack{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+
+/* ---------- lists ---------- */
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:14px;padding-block:14px;border-bottom:1px solid var(--line);min-width:0;text-align:left;width:100%}
+.list>.row:last-child{border-bottom:0}
+.row>.ic{width:48px;height:48px;flex:none}
+.row-main{flex:1;min-width:0}
+.row-t{font-size:16px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.row-d{font-size:13px;color:var(--muted);margin-top:2px}
+.row-end{color:var(--muted);font-family:var(--f-mono);font-size:12px;flex:none;font-variant-numeric:tabular-nums}
+.row .round{width:40px;height:40px}
+.chev{color:var(--faint);flex:none}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 8px;color:var(--muted)}
+.empty .ic{width:64px;height:64px;color:var(--faint)}
+.empty b{color:var(--fg);font-weight:500;font-size:16px}
+.empty p{margin:0;max-width:30ch;font-size:14px}
+.tl{display:flex;gap:3px;margin-top:8px}
+.tl i{display:block;height:8px;border:1px solid var(--line-2);border-radius:4px;min-width:6px}
+.tl i:first-child{background:var(--line-2)}
+
+/* ---------- sub screens ---------- */
+.sub-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;display:grid;grid-template-columns:46px 1fr 46px;align-items:center;margin:-10px -16px 0;padding:10px 16px;background:linear-gradient(var(--bg) 72%,rgba(0,0,0,0))}
+.sub-top h1{text-align:center;font-size:17px;font-weight:500;margin:0}
+.sub-top .round{background:var(--raised)}
+.group{display:flex;flex-direction:column}
+.group h3{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:0 0 2px;font-weight:400}
+.set-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding-block:14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.group>.set-row:last-child{border-bottom:0}
+.set-row>div:first-child{min-width:0}
+.set-row small{display:block;color:var(--muted);font-size:13px}
+.confirm{display:flex;gap:8px}
+.big{display:flex;align-items:baseline;gap:8px}
+.big b{font-size:72px;font-weight:300;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}
+.big span{color:var(--muted)}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:170px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.bar i{display:block;width:100%;max-width:26px;border:1px solid var(--line-2);border-radius:999px;min-height:8px}
+.bar.today i{background:var(--fg);border-color:var(--fg)}
+.bar span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.bar em{font-style:normal;font-family:var(--f-mono);font-size:11px;font-variant-numeric:tabular-nums;min-height:16px}
+
+/* ---------- onboarding ---------- */
+.ob{min-height:calc(100vh - 60px);display:flex;flex-direction:column;gap:28px}
+.ob-top{display:flex;justify-content:space-between;align-items:center}
+.dots{display:flex;gap:6px}
+.dots i{width:6px;height:6px;border-radius:3px;background:var(--faint);transition:width var(--t-state)}
+.dots i.on{background:var(--fg);width:20px}
+.ob-body{flex:1;display:flex;flex-direction:column;gap:16px}
+.ob-body h1{font-size:32px;font-weight:500;letter-spacing:-.02em;line-height:1.15;margin:0;text-wrap:balance}
+.ob-body>p{margin:0;color:var(--muted);max-width:34ch}
+.goal{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border:1px solid var(--line-2);border-radius:999px;transition:background var(--t-state),color var(--t-state)}
+.goal .ic{width:34px;height:34px}
+.goal[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.ears{display:flex;justify-content:center;gap:24px;margin-block:24px 8px}
+.ear{width:128px;height:128px;border-radius:50%;border:1px solid var(--line-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.ear b{font-size:28px;font-weight:400}
+.ear small{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.2em}
+.ear::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--fg);opacity:0}
+.ear.ping::after{animation:ping .9s var(--ease)}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+.phase-row.now .row-t{font-weight:500}
+.ob-foot{display:flex;flex-direction:column;gap:6px}
+
+/* ---------- splash ---------- */
+.splash{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:24px;transition:opacity .6s}
+.splash.out{opacity:0;pointer-events:none}
+.orb{width:min(74vw,300px);aspect-ratio:1;max-width:100%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,var(--orb-1) 0 44%,var(--orb-2) 44% 62%,var(--orb-3) 62% 100%);box-shadow:inset 0 2px 18px rgba(255,255,255,.06)}
+.orb svg{width:40%;height:auto;color:var(--fg)}
+.splash h1{font-size:46px;font-weight:500;margin:0;letter-spacing:-.03em;line-height:1}
+.badge{font-family:var(--f-mono);font-size:12px;letter-spacing:.42em;padding:5px 8px 5px 14px;background:var(--fg);color:var(--bg);border-radius:6px}
+.splash p{text-align:center;color:var(--muted);margin:0;line-height:1.6}
+
+/* ---------- dock ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:28px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 62%,rgba(0,0,0,0));pointer-events:none}
+.mini{pointer-events:auto;max-width:488px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:9px;border-radius:34px;background:var(--raised);border:1px solid var(--line)}
+.mini-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;border-radius:28px}
+.mini .ic{width:50px;height:50px;flex:none}
+.mini-st{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mini-nm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .round.light{width:54px;height:54px}
+.dock-meta{pointer-events:auto;display:flex;justify-content:center;gap:28px;margin-top:10px;font-family:var(--f-mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- player ---------- */
+.player{position:fixed;inset:0;z-index:10;background:var(--bg);transform:translateY(100%);visibility:hidden;transition:transform var(--t-layer) var(--ease),visibility 0s linear var(--t-layer)}
+.player.open{transform:none;visibility:visible;transition:transform var(--t-layer) var(--ease)}
+.p-in{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
+.p-bar{display:flex;justify-content:space-between;align-items:center}
+.p-bar .round{background:var(--raised)}
+.p-bar-r{display:flex;gap:10px}
+.p-head{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:-4px}
+.p-en{font-family:var(--f-mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+.p-head h2{font-size:clamp(32px,9vw,42px);font-weight:500;margin:0;letter-spacing:-.025em;line-height:1.1}
+.p-sub{font-size:16px;opacity:.9}
+.p-meta{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;color:var(--muted);font-variant-numeric:tabular-nums;text-wrap:balance}
+.p-info{color:var(--muted);font-size:14px;max-width:34ch;margin:8px auto 0;text-wrap:pretty}
+.p-stage{position:relative;flex:1;min-height:180px;margin-block:6px;touch-action:pan-y}
+.p-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wisdom{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;font-size:17px;transition:opacity .9s;text-wrap:balance;border-radius:12px;padding:4px 10px}
+.carousel{position:relative;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:10px calc(50% - 30px)}
+.carousel::-webkit-scrollbar{display:none}
+.c-item{flex:none;width:60px;height:60px;border-radius:50%;color:var(--muted);transition:color .3s,box-shadow .4s,transform .4s var(--ease)}
+.c-item .ic{width:60px;height:60px}
+.c-item:hover{color:var(--fg)}
+.c-item[aria-current="true"]{color:var(--fg);transform:scale(1.08);box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px var(--fg),0 0 30px var(--glow)}
+.p-chips{display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.p-chips .pill{padding:9px 18px;font-size:15px}
+.p-status{text-align:center;font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums}
+.p-ctrl{display:flex;justify-content:center;gap:18px;margin-top:14px}
+.p-ctrl .round{width:60px;height:60px}
+
+/* ---------- sheets ---------- */
+.sheet-layer{position:fixed;inset:0;z-index:15;visibility:hidden;transition:visibility 0s linear var(--t-sheet)}
+.sheet-layer.open{visibility:visible;transition:none}
+.sheet-bg{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity var(--t-sheet)}
+.sheet-layer.open .sheet-bg{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--raised);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform var(--t-sheet) var(--ease);max-height:86%;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.sheet-layer.open .sheet{transform:none}
+.sheet-handle{width:40px;height:4px;border-radius:2px;background:var(--line-2);margin:0 auto;flex:none}
+.sheet h2{font-size:21px;font-weight:500;margin:0}
+.sheet .lead{color:var(--muted);font-size:14px;margin:-10px 0 0}
+.mix-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.mix-row small{color:var(--muted);font-size:12.5px;margin-left:6px}
+.mix-row output{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mix-row input{grid-column:1/-1}
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.face{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border:1px solid var(--line);border-radius:20px;font-size:14px;transition:border-color var(--t-state),background var(--t-state)}
+.face svg{width:36px;height:36px}
+.face[aria-pressed="true"]{border-color:var(--fg);background:var(--raised-2)}
+.vol-big{display:flex;align-items:center;gap:14px}
+.vol-big output{font-family:var(--f-mono);font-size:13px;width:44px;text-align:right;font-variant-numeric:tabular-nums}
+
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-12px);opacity:0;transition:opacity .35s,transform .35s var(--ease);background:var(--raised-2);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-size:14px;z-index:40;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<!-- S0 splash -->
+<div class="splash" id="splash" data-act="splash-skip">
+  <div class="orb" id="orb"></div>
+  <h1>hum</h1>
+  <span class="badge">GENERATIVE</span>
+  <p>按你此刻在做的事，实时合成<br>帮你专注、放松和入睡的声音</p>
+</div>
+
+<main class="app" id="app">
+  <!-- S1 onboarding (rendered by JS) -->
+  <section class="screen" data-screen="onboard" hidden></section>
+
+  <!-- S2 home -->
+  <section class="screen" data-screen="home" hidden>
+    <header class="top">
+      <div class="mark" id="mark"></div>
+      <div class="top-r">
+        <div class="chip" id="clock">晨间 · 07:21</div>
+        <button class="ring" data-act="go" data-to="stats" aria-label="今日记录">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="var(--line-2)" stroke-width="1.5"/><circle id="ringFg" cx="22" cy="22" r="20" fill="none" stroke="var(--fg)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 126" transform="rotate(-90 22 22)"/></svg>
+          <b id="ringN">0</b>
+        </button>
+      </div>
+    </header>
+    <section class="hello">
+      <h1 id="greet">早上好</h1>
+      <p>声音在浏览器里实时合成，会跟着一天的时间变化：早上更亮，夜里更沉。</p>
+    </section>
+    <section>
+      <form class="ask" id="askForm" autocomplete="off">
+        <input id="ask" type="text" placeholder="此刻在做什么？" aria-label="此刻在做什么">
+        <button type="submit" aria-label="按这件事选声景" id="askGo"></button>
+      </form>
+      <div class="hints" id="hints"></div>
+    </section>
+    <section>
+      <div class="sec-h"><h2>声景</h2><button class="link" data-act="go" data-to="library">全部<span id="chevA"></span></button></div>
+      <div class="dials" id="dials"></div>
+    </section>
+    <section>
+      <div class="sec-h"><h2>特别</h2><span class="en">Generative</span></div>
+      <div class="special" id="special"></div>
+    </section>
+    <section>
+      <div class="sec-h"><h2>场景</h2><span class="en">Programs</span></div>
+      <div class="scns" id="scns"></div>
+    </section>
+    <section>
+      <div class="sec-h"><h2>你的</h2></div>
+      <div class="list" id="mine"></div>
+    </section>
+  </section>
+
+  <!-- S3 library / S4 favorites / S5 stats / S6 settings (rendered by JS) -->
+  <section class="screen" data-screen="library" hidden></section>
+  <section class="screen" data-screen="favorites" hidden></section>
+  <section class="screen" data-screen="stats" hidden></section>
+  <section class="screen" data-screen="settings" hidden></section>
+</main>
+
+<div class="dock" id="dock">
+  <div class="mini">
+    <button class="mini-open" data-act="open-player" aria-label="打开播放器">
+      <span id="mIcon"></span>
+      <span class="stack"><span class="mini-st" id="mSt">已暂停</span><span class="mini-nm" id="mNm">专注</span></span>
+    </button>
+    <button class="round" data-act="sheet" data-name="timer" aria-label="定时" id="mTimer"></button>
+    <button class="round light" data-act="toggle" id="mPlay" aria-label="播放"></button>
+  </div>
+  <div class="dock-meta"><span id="dTimer">定时：关</span><span id="dVol">音量：80%</span></div>
+</div>
+
+<!-- S7 player -->
+<div class="player" id="player" role="dialog" aria-modal="true" aria-label="播放器">
+  <div class="p-in">
+    <div class="p-bar">
+      <button class="round" data-act="close-player" aria-label="收起播放器" id="pClose"></button>
+      <div class="p-bar-r">
+        <button class="round" data-act="heart" aria-label="收藏这一段" aria-pressed="false" id="pHeart"></button>
+        <button class="round" data-act="info" aria-label="说明" aria-expanded="false" id="pInfo"></button>
+      </div>
+    </div>
+    <div class="p-head">
+      <div class="p-en" id="pEn">Focus</div>
+      <h2 id="pTitle">专注</h2>
+      <div class="p-sub" id="pSub">晨间 · 渐渐醒来</div>
+      <div class="p-meta" id="pMeta">点播放后实时生成</div>
+      <p class="p-info" id="pDesc" hidden></p>
+    </div>
+    <div class="p-stage" id="stage">
+      <canvas id="cv" aria-hidden="true"></canvas>
+      <button class="wisdom" id="wisdom" data-act="wisdom-save" hidden></button>
+    </div>
+    <div class="carousel" id="carousel" aria-label="切换声景"></div>
+    <div class="p-chips">
+      <button class="pill" data-act="sheet" data-name="feedback" id="cFb"></button>
+      <button class="pill" data-act="sheet" data-name="mix" id="cMix"></button>
+      <button class="pill" data-act="sheet" data-name="scenes" id="cScn"></button>
+    </div>
+    <div class="p-status" id="pStatus">已暂停 · 不定时</div>
+    <div class="p-ctrl">
+      <button class="round light" data-act="toggle" id="pPlay" aria-label="播放"></button>
+      <button class="round" data-act="regen" id="pRegen" aria-label="换一段"></button>
+      <button class="round" data-act="sheet" data-name="timer" id="pTimer" aria-label="定时"></button>
+      <button class="round" data-act="sheet" data-name="vol" id="pVol" aria-label="音量"></button>
+    </div>
+  </div>
+</div>
+
+<!-- bottom sheets -->
+<div class="sheet-layer" id="sheetLayer">
+  <div class="sheet-bg" data-act="close-sheet"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="设置面板"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+/* =========================================================
+   0. utils
+   ========================================================= */
+const TAU = Math.PI * 2;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function rng(seed){ let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pad2 = n => String(n).padStart(2, '0');
+const pad4 = n => String(n).padStart(4, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const mmss = s => { s = Math.max(0, Math.round(s)); return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`; };
+const newSeed = () => 1 + Math.floor(Math.random() * 9999);
+const KEYS = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const SC = { maj:[0,2,4,7,9], min:[0,3,5,7,10] };
+const deg = (s, i) => s[((i % s.length) + s.length) % s.length] + 12 * Math.floor(i / s.length);
+const sysReduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* =========================================================
+   1. content
+   ========================================================= */
+const MODS = [
+  { id:'focus', zh:'专注', en:'Focus', cat:['focus'], span:'25–90 分钟', short:'和弦铺底，稀疏的拨弦', desc:'柔和的和弦铺在下面，偶尔落下几个拨弦音，帮你把注意力留在一件事上。' },
+  { id:'deep', zh:'深度专注', en:'Deep Focus', cat:['focus'], span:'45 分钟以上', short:'低频长音和双耳 10 Hz', desc:'低频长音加左右耳 10 Hz 差频，适合写代码、读论文这类要长时间沉浸的事。戴耳机效果更好。' },
+  { id:'relax', zh:'放松', en:'Relax', cat:['relax'], span:'10–20 分钟', short:'潮汐噪声，慢慢换的和弦', desc:'像潮水一样起伏的噪声，和弦慢慢地换，节奏比心跳还慢。' },
+  { id:'sleep', zh:'睡眠', en:'Sleep', cat:['sleep'], span:'整晚', short:'棕噪声，20 分钟渐弱', desc:'低沉的棕噪声和很少的音符。整体音量会在 20 分钟里慢慢降下去。' },
+  { id:'recovery', zh:'恢复', en:'Recovery', cat:['relax'], span:'15–30 分钟', short:'细雨和远处的风铃', desc:'细雨般的高频噪声和远处的风铃，适合运动后或者午休。' },
+  { id:'cradle', zh:'摇篮曲', en:'Cradle', cat:['sleep','special'], special:true, tag:'AI 生成', span:'20–40 分钟', short:'每次生成一首新的八音盒摇篮曲', desc:'每次都会写一首新的八音盒摇篮曲：3/4 拍，旋律在五声音阶里慢慢走，每段结尾回到主音。点「换一首」再写一首，喜欢就点心形收藏编号。' },
+  { id:'wobble', zh:'扭扭', en:'Wobble', cat:['special'], special:true, tag:'小道理', span:'随时', short:'跟着弹跳的音符晃一晃，听句小道理', desc:'一只会晃的小家伙，配着有弹性的音符。它每隔一会儿会说一句小道理，点一下那句话就能收进收藏。' },
+];
+const MOD = Object.fromEntries(MODS.map(m => [m.id, m]));
+const ORDER = MODS.map(m => m.id);
+const SCN = [
+  { id:'nap', zh:'午睡', min:20, steps:[{ id:'recovery', min:18 }, { id:'focus', min:2 }] },
+  { id:'pomo', zh:'番茄钟', min:30, steps:[{ id:'deep', min:25 }, { id:'relax', min:5 }] },
+  { id:'bed', zh:'睡前', min:30, steps:[{ id:'relax', min:10 }, { id:'sleep', min:20 }] },
+  { id:'baby', zh:'哄睡', min:40, steps:[{ id:'cradle', min:30 }, { id:'sleep', min:10 }] },
+  { id:'calm', zh:'冥想', min:10, steps:[{ id:'relax', min:10 }] },
+];
+const SCN_BY = Object.fromEntries(SCN.map(s => [s.id, s]));
+const WISDOM = ['慢一点，也是在往前走。','今天做完一件小事，就够了。','累了就晃一晃，再继续。','想不通的题，先睡一觉。','别人的进度条和你没关系。','喝口水，伸个懒腰，世界还在。','把大问题切小，小到能咬一口。','犯错说明你在试。','好心情也算生产力。','认真玩，也是认真生活。'];
+const HINTS = ['写代码','读论文','午睡','哄宝宝睡','有点累','想放空'];
+const RULES = [
+  ['cradle', /哄|宝宝|孩子睡|婴儿|摇篮|lullaby|baby/i],
+  ['wobble', /玩|开心|无聊|小孩|画画|涂鸦|fun|play/i],
+  ['sleep', /睡|失眠|躺|sleep|bed/i],
+  ['deep', /代码|编程|写|论文|debug|考试|复习|作业|code|deep/i],
+  ['recovery', /累|恢复|运动|跑步|健身|午休|疲|recover/i],
+  ['relax', /休息|放松|冥想|散步|茶|放空|发呆|焦虑|紧张|relax/i],
+  ['focus', /读|学习|工作|看书|阅读|背|focus|study|work/i],
+];
+const GOALS = [['focus','专注工作'],['deep','写代码、读论文'],['relax','放松一下'],['sleep','入睡'],['recovery','运动后恢复'],['cradle','哄宝宝睡'],['wobble','陪孩子玩']];
+const PHASES = [['晨间','05–11','渐渐醒来','节奏稍快，音色更亮'],['午后','11–17','平稳输出','标准速度和亮度'],['傍晚','17–22','慢慢放下','节奏放慢，高频收一点'],['深夜','22–05','沉入安静','最慢最暗，适合入睡']];
+const LAYERS = [['amb','环境','噪声、雨声、潮汐'],['harm','和声','长音和和弦'],['mel','旋律','拨弦、八音盒、风铃'],['bass','低音','根音和弹跳低音']];
+const FB_REASONS = [['loud','太吵'],['plain','太单调'],['busy','音符太多'],['fast','节奏太快'],['dark','太闷'],['good','正合适']];
+
+/* icons: 64 grid, outer ring r 30.5, stroke 1.5 */
+const ICON = {
+  focus:'<circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="8"/><circle cx="32" cy="32" r="1.7" fill="currentColor" stroke="none"/>',
+  deep:'<rect x="19" y="19" width="26" height="26"/><rect x="23.5" y="23.5" width="17" height="17" transform="rotate(45 32 32)"/>',
+  relax:'<path d="M6 29c7-9 13-9 20 0s13 9 20 0c3-4 7-5 12-3"/><path d="M6 38c7-9 13-9 20 0s13 9 20 0c3-4 7-5 12-3"/>',
+  sleep:'<path d="M38.5 20A15 15 0 1 0 45.1 38.1A11 11 0 0 1 38.5 20Z"/><circle cx="46" cy="20" r="1.3" fill="currentColor" stroke="none"/><circle cx="51" cy="28" r="1" fill="currentColor" stroke="none"/>',
+  recovery:'<path d="M20 44C20 28 31 18 46 18C46 33 36 44 20 44Z"/><path d="M17 47L38 26"/>',
+  cradle:'<path d="M12 31Q32 59 52 31Q32 45 12 31Z"/><path d="M32 11l1.3 3.7 3.7 1.3-3.7 1.3-1.3 3.7-1.3-3.7-3.7-1.3 3.7-1.3z" fill="currentColor" stroke="none"/>',
+  wobble:'<path d="M32 15C43 14 49 22 48 32C47 42 40 49 31 48C21 47 15 41 16 31C17 21 22 16 32 15Z"/><circle cx="27" cy="30" r="2" fill="currentColor" stroke="none"/><circle cx="37" cy="29" r="2" fill="currentColor" stroke="none"/><path d="M27 37q5 4 10 0"/>',
+  heart:'<path d="M32 44c-9-6-14-11-14-17a7 7 0 0 1 14-2a7 7 0 0 1 14 2c0 6-5 11-14 17z"/>',
+  bars:'<path d="M22 44V30M32 44V20M42 44V34"/>',
+};
+const icon = id => `<svg class="ic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="30.5"/>${ICON[id]}</svg>`;
+let brandN = 0;
+/* brand glyph: a drop landing off-centre in a pond, rings clipped by the outer circle */
+const brand = () => { const id = 'bc' + (brandN++); return `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="32" cy="32" r="30"/></clipPath></defs><circle cx="32" cy="32" r="30.5"/><g clip-path="url(#${id})"><circle cx="25" cy="38" r="9"/><circle cx="25" cy="38" r="17" opacity=".6"/><circle cx="25" cy="38" r="25" opacity=".3"/></g><circle cx="25" cy="38" r="2.6" fill="currentColor" stroke="none"/></svg>`; };
+const sv = (d, w = 22) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const UI = {
+  play:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.3" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.3" fill="currentColor"/></svg>',
+  regen:sv('<path d="M19.5 10.5A7.7 7.7 0 0 0 6 7.2M4.5 13.5A7.7 7.7 0 0 0 18 16.8"/><path d="M5.5 3.5v3.9h3.9M18.5 20.5v-3.9h-3.9"/>'),
+  timer:sv('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 3h4"/>', 21),
+  vol:sv('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.5 7.5 0 0 1 0 10.4"/>'),
+  down:sv('<path d="M6 9.5l6 6 6-6"/>'),
+  back:sv('<path d="M14.5 6l-6 6 6 6"/>'),
+  chev:sv('<path d="M9.5 6l6 6-6 6"/>', 18),
+  info:sv('<circle cx="12" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><path d="M10 11h2v7.5M10 18.5h4.5"/>', 20),
+  heart:sv('<path d="M12 19.5c-5-3.4-8-6.3-8-9.6A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 8 2.3c0 3.3-3 6.2-8 9.6z"/>', 21),
+  heartOn:'<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 19.5c-5-3.4-8-6.3-8-9.6A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 8 2.3c0 3.3-3 6.2-8 9.6z" fill="currentColor"/></svg>',
+  arrow:sv('<path d="M5 12h14M13 6l6 6-6 6"/>', 20),
+  gear:sv('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>', 20),
+  x:sv('<path d="M7 7l10 10M17 7L7 17"/>', 18),
+  note:sv('<path d="M9 17.5V6.5l10-2v11"/><circle cx="6.8" cy="17.5" r="2.2"/><circle cx="16.8" cy="15.5" r="2.2"/>', 18),
+  sliders:sv('<path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="var(--bg)"/><circle cx="12" cy="8" r="2" fill="var(--bg)"/><circle cx="18" cy="16" r="2" fill="var(--bg)"/>', 18),
+  steps:sv('<path d="M4 7h9M4 12h14M4 17h6"/>', 18),
+};
+const FACE = {
+  like:sv('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/><path d="M8.5 14q3.5 3 7 0"/>', 36),
+  meh:sv('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/><path d="M9 15h6"/>', 36),
+  dislike:sv('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/><path d="M8.5 16q3.5-3 7 0"/>', 36),
+};
+
+function phaseOf(d = new Date()){
+  const h = d.getHours();
+  if (h >= 5 && h < 11) return { i:0, zh:'晨间', line:'渐渐醒来', greet:'早上好', tempo:1.06, bright:1.25 };
+  if (h >= 11 && h < 17) return { i:1, zh:'午后', line:'平稳输出', greet:'下午好', tempo:1, bright:1.1 };
+  if (h >= 17 && h < 22) return { i:2, zh:'傍晚', line:'慢慢放下', greet:'晚上好', tempo:.92, bright:.9 };
+  return { i:3, zh:'深夜', line:'沉入安静', greet:'夜深了', tempo:.84, bright:.75 };
+}
+
+/* =========================================================
+   2. store (localStorage key hum:v1, schema in DESIGN.md §10)
+   ========================================================= */
+const DEF = () => ({ v:1, prefs:{ onboarded:false, goals:[], vol:.8, motion:'system', defTimer:0, timerEnd:'fade', quality:'standard', haptics:true }, last:'focus', mix:{}, fav:{ songs:[], wisdom:[] }, stats:{}, feedback:[] });
+let ST = DEF();
+try {
+  const raw = localStorage.getItem('hum:v1');
+  if (raw){ const s = JSON.parse(raw); if (s && s.v === 1){ const d = DEF(); ST = { ...d, ...s, prefs:{ ...d.prefs, ...s.prefs }, fav:{ ...d.fav, ...s.fav } }; } }
+} catch(e){}
+let saveT = 0;
+function save(now){
+  const w = () => { try { localStorage.setItem('hum:v1', JSON.stringify(ST)); } catch(e){} };
+  clearTimeout(saveT); if (now) w(); else saveT = setTimeout(w, 400);
+}
+const mixOf = id => ({ amb:1, harm:1, mel:1, bass:1, ...(ST.mix[id] || {}) });
+const isSaved = (id, seed) => ST.fav.songs.some(s => s.id === id && s.seed === seed);
+const minutesOn = key => Object.values(ST.stats[key] || {}).reduce((a, b) => a + b, 0) / 60;
+
+/* =========================================================
+   3. audio engine
+   graph: voice → layer(dry|wet) → module.dry → master → comp → analyser → out
+                                   module.wet → convolver → damp → verbGain → master
+   ========================================================= */
+function noiseBuf(ctx, kind){
+  const sr = ctx.sampleRate, len = sr * 6, N = 4096, b = ctx.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++){
+    const tmp = new Float32Array(len + N);
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+    for (let i = 0; i < len + N; i++){
+      const w = Math.random() * 2 - 1;
+      if (kind === 'white') tmp[i] = w * .5;
+      else if (kind === 'pink'){ b0=.99886*b0+w*.0555179; b1=.99332*b1+w*.0750759; b2=.969*b2+w*.153852; b3=.8665*b3+w*.3104856; b4=.55*b4+w*.5329522; b5=-.7616*b5-w*.016898; tmp[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11; b6=w*.115926; }
+      else { last = (last + .02 * w) / 1.02; tmp[i] = last * 3.5; }
+    }
+    const d = b.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = i < N ? tmp[i] * (i / N) + tmp[len + i] * (1 - i / N) : tmp[i]; // seamless loop
+  }
+  return b;
+}
+function impulse(ctx, sec, decay){
+  const sr = ctx.sampleRate, len = Math.floor(sr * sec), b = ctx.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+  return b;
+}
+
+const E = {
+  ctx:null, master:null, verb:null, verbGain:null, analyser:null, td:null, bufs:{}, cur:null, playing:false, vol:ST.prefs.vol, events:[], tok:0,
+  init(){
+    if (this.ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+    const ctx = this.ctx = new AC();
+    this.master = ctx.createGain(); this.master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .4;
+    this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 1024; this.td = new Float32Array(1024);
+    this.master.connect(comp); comp.connect(this.analyser); this.analyser.connect(ctx.destination);
+    this.verb = ctx.createConvolver(); this.verb.buffer = impulse(ctx, 3.4, 2.8);
+    const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 4200;
+    this.verbGain = ctx.createGain(); this.verbGain.gain.value = ST.prefs.quality === 'lite' ? 0 : .75;
+    this.verb.connect(damp); damp.connect(this.verbGain); this.verbGain.connect(this.master);
+    ['white','pink','brown'].forEach(k => this.bufs[k] = noiseBuf(ctx, k));
+    ctx.onstatechange = () => { if (ctx.state === 'interrupted' && this.playing){ this.playing = false; update(); toast('声音被系统打断了，点播放继续'); } };
+    return true;
+  },
+  now(){ return this.ctx ? this.ctx.currentTime : 0; },
+  level(){
+    if (!this.analyser || !this.playing) return 0;
+    this.analyser.getFloatTimeDomainData(this.td);
+    let s = 0; for (let i = 0; i < this.td.length; i++) s += this.td[i] * this.td[i];
+    return clamp(Math.sqrt(s / this.td.length) * 7, 0, 1);
+  },
+  ramp(v, s){ const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); },
+  start(id, seed){
+    if (!this.init()) return false;
+    const old = this.cur, was = this.playing;
+    this.cur = makeModule(id, seed);
+    if (old) old.stop(was ? 2.5 : .05);
+    this.cur.fadeIn(was ? 2.5 : .3);
+    if (!was) this.resume();
+    return true;
+  },
+  resume(){
+    if (!this.init()) return;
+    this.playing = true; this.tok++;
+    if (this.ctx.state !== 'running') this.ctx.resume();
+    this.ramp(this.vol * 2, 1.2);
+  },
+  pause(fade = .5){
+    if (!this.ctx || !this.playing) return;
+    this.playing = false;
+    const tok = ++this.tok;
+    this.ramp(0, fade);
+    setTimeout(() => { if (tok === this.tok && !this.playing) this.ctx.suspend(); }, fade * 1000 + 150);
+  },
+  setVol(v){ this.vol = v; if (this.ctx && this.playing) this.ramp(v * 2, .15); },
+  setQuality(q){ if (this.verbGain) this.verbGain.gain.setTargetAtTime(q === 'lite' ? 0 : .75, this.ctx.currentTime, .1); },
+  /* headphone check tone (onboarding), bypasses master */
+  test(p){
+    if (!this.init()) return;
+    const c = this.ctx; if (c.state !== 'running') c.resume();
+    const t = c.currentTime + .05;
+    [0, .18].forEach((d, i) => {
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = i ? 784 : 523.25;
+      const g = c.createGain(); g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.18, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .7);
+      o.connect(g); let n = g;
+      if (c.createStereoPanner){ const s = c.createStereoPanner(); s.pan.value = p; g.connect(s); n = s; }
+      n.connect(c.destination); o.start(t + d); o.stop(t + d + .75);
+    });
+    const tok = ++this.tok;
+    setTimeout(() => { if (tok === this.tok && !this.playing) c.suspend(); }, 1400);
+  },
+};
+
+function makeModule(id, seed){
+  const ctx = E.ctx, ph = phaseOf();
+  const M = { id, seed, ph, alive:true, nodes:[], timers:[], rand:rng(seed), Ld:{}, Lw:{} };
+  M.r = (a, b) => a + (b - a) * M.rand();
+  M.pick = arr => arr[Math.floor(M.rand() * arr.length)];
+  M.dry = ctx.createGain(); M.wet = ctx.createGain();
+  M.dry.gain.value = 0; M.wet.gain.value = 0;
+  M.dry.connect(E.master); M.wet.connect(E.verb);
+  const mx = mixOf(id);
+  LAYERS.forEach(([k]) => { const d = ctx.createGain(), w = ctx.createGain(); d.gain.value = w.gain.value = mx[k]; d.connect(M.dry); w.connect(M.wet); M.Ld[k] = d; M.Lw[k] = w; });
+  M.setMix = (k, v) => [M.Ld[k], M.Lw[k]].forEach(gn => gn.gain.setTargetAtTime(v, ctx.currentTime, .05));
+  const pan = (node, p) => { if (!ctx.createStereoPanner || !p) return node; const s = ctx.createStereoPanner(); s.pan.value = p; node.connect(s); return s; };
+  M.out = (node, wet, layer) => { node.connect(M.Ld[layer]); if (wet > 0){ const s = ctx.createGain(); s.gain.value = wet; node.connect(s); s.connect(M.Lw[layer]); } };
+  const lfo = (rate, depth, param, t) => { const l = ctx.createOscillator(); l.frequency.value = rate; const gn = ctx.createGain(); gn.gain.value = depth; l.connect(gn); gn.connect(param); l.start(t || 0); return l; };
+  const rx = m => clamp((m - 38) / 54, .08, .92);
+
+  M.noise = (kind, o = {}) => {
+    const { level = .05, type = 'lowpass', freq = 800, q = .5, lfoRate = 0, lfoDepth = 0, gainLfoRate = 0, gainLfoDepth = 0, wet = .1, layer = 'amb' } = o;
+    const src = ctx.createBufferSource(); src.buffer = E.bufs[kind]; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const gn = ctx.createGain(); gn.gain.value = level;
+    src.connect(f); f.connect(gn); M.out(gn, wet, layer);
+    if (lfoRate) M.nodes.push(lfo(lfoRate, lfoDepth, f.frequency));
+    if (gainLfoRate) M.nodes.push(lfo(gainLfoRate, gainLfoDepth, gn.gain));
+    src.start(); M.nodes.push(src);
+    return { f, g:gn };
+  };
+  M.drone = (freq, o = {}) => {
+    const { type = 'sine', level = .04, p = 0, cutoff = 0, wet = .2, layer = 'harm' } = o;
+    const osc = ctx.createOscillator(); osc.type = type; osc.frequency.value = freq;
+    let n = osc;
+    if (cutoff){ const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; osc.connect(f); n = f; }
+    const gn = ctx.createGain(); gn.gain.value = level; n.connect(gn);
+    M.out(pan(gn, p), wet, layer);
+    osc.start(); M.nodes.push(osc);
+    return osc;
+  };
+  M.pad = (midis, t, dur, o = {}) => {
+    const { level = .04, attack = 3, release = 4, type = 'triangle', cutoff = 1000, wet = .5, detune = 7, layer = 'harm' } = o;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff * ph.bright; f.Q.value = .3;
+    const gn = ctx.createGain();
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(level, t + attack);
+    gn.gain.setValueAtTime(level, Math.max(t + attack, t + dur - release)); gn.gain.linearRampToValueAtTime(0, t + dur);
+    f.connect(gn); M.out(gn, wet, layer);
+    const per = 1 / Math.sqrt(midis.length * 2);
+    midis.forEach(m => [-detune, detune].forEach(d => {
+      const osc = ctx.createOscillator(); osc.type = type; osc.frequency.value = mtof(m); osc.detune.value = d;
+      const og = ctx.createGain(); og.gain.value = per; osc.connect(og); og.connect(f);
+      osc.start(t); osc.stop(t + dur + .1);
+    }));
+  };
+  M.pluck = (m, t, o = {}) => {
+    const { level = .06, decay = 1.8, type = 'triangle', wet = .45, cutoff = 2600, vib = 0, vibRate = 5.5, harm = 0, ratio = 2, layer = 'mel' } = o;
+    const osc = ctx.createOscillator(); osc.type = type; osc.frequency.value = mtof(m);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff;
+    const gn = ctx.createGain();
+    gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(level, t + .012); gn.gain.exponentialRampToValueAtTime(.0001, t + decay);
+    osc.connect(f); f.connect(gn);
+    M.out(pan(gn, o.pan === undefined ? M.r(-.5, .5) : o.pan), wet, layer);
+    if (vib){ const l = lfo(vibRate, vib, osc.detune, t); l.stop(t + decay + .05); }
+    if (harm){ const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = mtof(m) * ratio; const h = ctx.createGain(); h.gain.value = harm; o2.connect(h); h.connect(f); o2.start(t); o2.stop(t + decay * .6); }
+    osc.start(t); osc.stop(t + decay + .05);
+    if (o.ripple !== false){ E.events.push({ at:t, x:rx(m), y:o.ry === undefined ? .28 + M.rand() * .44 : o.ry, s:o.rs || 1 }); if (E.events.length > 80) E.events.shift(); }
+  };
+  M.boing = (m, t, o = {}) => {
+    const { level = .08, dur = .4, wet = .2 } = o, f0 = mtof(m);
+    const osc = ctx.createOscillator(); osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f0 * .6, t); osc.frequency.exponentialRampToValueAtTime(f0 * 1.06, t + dur * .3); osc.frequency.exponentialRampToValueAtTime(f0, t + dur);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+    const gn = ctx.createGain(); gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(level, t + .02); gn.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(f); f.connect(gn); M.out(gn, wet, 'bass');
+    osc.start(t); osc.stop(t + dur + .05);
+    E.events.push({ at:t, x:.5 + M.r(-.12, .12), y:.62, s:1.7 });
+  };
+  /* lookahead sequencer: time is frozen while the context is suspended, so pausing never piles notes up */
+  M.seq = (step, dur) => {
+    let next = ctx.currentTime + .15, i = 0;
+    const tick = () => {
+      if (!M.alive) return;
+      const horizon = ctx.currentTime + 1.2;
+      while (next < horizon){ step(next, i++); next += Math.max(.04, dur(i)); }
+    };
+    tick(); M.timers.push(setInterval(tick, 120));
+  };
+  M.fadeIn = s => { const t = ctx.currentTime; [M.dry, M.wet].forEach(gn => { gn.gain.cancelScheduledValues(t); gn.gain.setValueAtTime(gn.gain.value, t); gn.gain.linearRampToValueAtTime(1, t + s); }); };
+  M.stop = (s = 2) => {
+    M.alive = false; M.timers.forEach(clearInterval);
+    const t = ctx.currentTime;
+    [M.dry, M.wet].forEach(gn => { gn.gain.cancelScheduledValues(t); gn.gain.setValueAtTime(gn.gain.value, t); gn.gain.linearRampToValueAtTime(0, t + s); });
+    setTimeout(() => { M.nodes.forEach(n => { try { n.stop(); } catch(e){} }); try { M.dry.disconnect(); M.wet.disconnect(); } catch(e){} }, (s + .4) * 1000);
+  };
+  // TODO(codex): derive a bias {density, tempo, mix} from ST.feedback for this module and apply it in recipes (DESIGN.md §8.7)
+  RECIPES[id](M, ph);
+  return M;
+}
+
+const RECIPES = {
+  focus(M, ph){
+    const root = M.pick([50, 52, 48, 53, 47]), beat = 60 / (M.bpm = Math.round(64 * ph.tempo));
+    M.key = KEYS[root % 12] + ' 大调五声';
+    M.noise('pink', { level:.035, freq:900 * ph.bright, wet:.05 });
+    const chords = [[0,7,11,16],[-3,4,9,12],[-7,0,4,9],[-5,2,7,14]]; let ci = 0;
+    M.seq(t => M.pad(chords[ci++ % 4].map(n => root + n), t, beat * 20, { level:.03, attack:3, release:5, cutoff:950 }), () => beat * 16);
+    let idx = 5;
+    M.seq(t => { if (M.rand() < .55){ idx = clamp(idx + M.pick([-2,-1,-1,0,1,1,2]), 2, 11); M.pluck(root + 12 + deg(SC.maj, idx), t, { level:.05, decay:2.4, wet:.5, cutoff:2400 * ph.bright }); } }, () => beat * M.pick([1,1,1,2,.5]));
+    M.seq(t => M.pluck(root - 12, t, { type:'sine', level:.055, decay:3, wet:.2, ripple:false, pan:0, layer:'bass' }), () => beat * 8);
+  },
+  deep(M, ph){
+    const root = M.pick([45, 43, 47, 41]), beat = 60 / (M.bpm = Math.round(48 * ph.tempo)), f = mtof(root);
+    M.key = KEYS[root % 12] + ' 小调 · 双耳 10 Hz';
+    M.drone(f, { p:-1, level:.045, wet:0 }); M.drone(f + 10, { p:1, level:.045, wet:0 });
+    M.drone(f / 2, { type:'triangle', level:.03, cutoff:260, wet:.1, layer:'bass' });
+    M.noise('brown', { level:.12, freq:450, lfoRate:.05, lfoDepth:150, wet:.05 });
+    M.seq(t => M.pad([12,19,24,27].map(x => root + x), t, beat * 24, { level:.022, attack:6, release:8, cutoff:700, type:'sine' }), () => beat * 16);
+    M.seq(t => { if (M.rand() < .7) M.pluck(root + 24 + deg(SC.min, Math.floor(M.r(0, 7))), t, { type:'sine', level:.03, decay:4.5, wet:.75, cutoff:3000 }); }, () => beat * M.pick([3,4,6]));
+  },
+  relax(M, ph){
+    const root = M.pick([53, 51, 55, 50]), beat = 60 / (M.bpm = Math.round(52 * ph.tempo));
+    M.key = KEYS[root % 12] + ' 大调 · 潮汐噪声';
+    M.noise('pink', { level:.05, freq:800, lfoRate:.07, lfoDepth:450, gainLfoRate:.083, gainLfoDepth:.035, wet:.15 });
+    const chords = [[0,4,7,14],[-3,4,7,12],[-7,0,4,9],[-5,2,7,11]]; let ci = 0;
+    M.seq(t => M.pad(chords[ci++ % 4].map(x => root + x), t, beat * 14, { level:.03, attack:4, release:5, cutoff:1000 }), () => beat * 10);
+    M.seq(t => { if (M.rand() < .55) M.pluck(root + 12 + deg(SC.maj, Math.floor(M.r(3, 11))), t, { type:'sine', harm:.12, ratio:2.01, level:.035, decay:3.5, wet:.7 }); }, () => beat * M.pick([2,3,4]));
+  },
+  sleep(M, ph){
+    const root = M.pick([45, 43, 46, 41]), beat = 60 / (M.bpm = Math.round(40 * ph.tempo)), t0 = E.ctx.currentTime;
+    M.key = KEYS[root % 12] + ' 小调 · 20 分钟渐弱';
+    const n = M.noise('brown', { level:.18, freq:320, lfoRate:.03, lfoDepth:80, wet:.05 });
+    n.g.gain.setValueAtTime(.18, t0 + 3); n.g.gain.linearRampToValueAtTime(.1, t0 + 1200);
+    M.seq(t => M.pad([-12,-5,0,7].map(x => root + x), t, beat * 16, { level:.03, attack:6, release:7, cutoff:480, type:'sine', wet:.6 }), () => beat * 12);
+    M.seq(t => { const fade = Math.max(.3, 1 - (t - t0) / 1200); if (M.rand() < .6) M.pluck(root + 12 + deg(SC.min, Math.floor(M.r(0, 6))), t, { type:'sine', level:.025 * fade, decay:5, wet:.8, cutoff:1500 }); }, () => beat * M.pick([4,6,8]));
+  },
+  recovery(M, ph){
+    const root = M.pick([52, 50, 54, 49]), beat = 60 / (M.bpm = Math.round(56 * ph.tempo));
+    M.key = KEYS[root % 12] + ' 大调 · 细雨';
+    M.noise('white', { level:.022, type:'bandpass', freq:4200, q:.35, wet:.25, gainLfoRate:.13, gainLfoDepth:.006 });
+    M.noise('pink', { level:.03, freq:500, wet:0 });
+    M.seq(t => { if (M.rand() < .5) M.pluck(Math.round(M.r(88, 100)), t, { type:'sine', level:M.r(.004, .012), decay:.06, wet:.3, ripple:false, layer:'amb' }); }, () => M.r(.06, .3));
+    const chords = [[0,7,11,14],[5,9,12,16],[-3,4,7,12],[2,5,9,14]]; let ci = 0;
+    M.seq(t => M.pad(chords[ci++ % 4].map(x => root + x), t, beat * 14, { level:.026, attack:4, release:5, cutoff:900 }), () => beat * 10);
+    M.seq(t => { if (M.rand() < .65) M.pluck(root + 24 + deg(SC.maj, Math.floor(M.r(0, 8))), t, { type:'sine', harm:.2, ratio:2.76, level:.022, decay:4.5, wet:.75, cutoff:6000 }); }, () => beat * M.pick([2,3,5]));
+  },
+  cradle(M, ph){
+    const root = M.pick([55, 53, 57, 52, 50]), beat = 60 / (M.bpm = Math.round(66 * ph.tempo));
+    M.key = KEYS[root % 12] + ' 大调五声 · 3/4';
+    M.noise('brown', { level:.045, freq:420, gainLfoRate:.16, gainLfoDepth:.025, wet:0 });
+    const prog = [[0,4,7],[0,4,7],[5,9,12],[0,4,7],[-3,0,4],[5,9,12],[7,11,14],[0,4,7]];
+    const pc = x => ((x % 12) + 12) % 12;
+    const snap = (idx, ch) => { const p = ch.map(pc); for (const d of [0,1,-1,2,-2]){ const j = idx + d; if (j >= 2 && j <= 10 && p.includes(pc(deg(SC.maj, j)))) return j; } return idx; };
+    const RH = [[2,1],[1,1,1],[1,2],[2,1],[3]];
+    const phrase = () => {
+      const out = []; let idx = M.pick([4,5,6]);
+      for (let b = 0; b < 8; b++){
+        const rh = b === 7 ? [3] : M.pick(RH); let off = 0;
+        rh.forEach((d, k) => {
+          if (b === 7) idx = 5;
+          else {
+            idx = clamp(idx + M.pick([-2,-1,-1,0,1,1,2]), 2, 10);
+            if (off === 0) idx = snap(idx, prog[b]);
+            if (b === 6 && k === rh.length - 1) idx = snap(M.pick([4,6]), prog[6]);
+          }
+          out.push({ b, off, d, idx }); off += d;
+        });
+      }
+      return out;
+    };
+    let A = phrase(), B = phrase(), form = [A, A, B, A], fi = 0;
+    M.seq((t, i) => {
+      const bar = i % 8;
+      if (i > 0 && bar === 0){ fi++; if (fi >= form.length){ A = phrase(); B = phrase(); form = [A, A, B, A]; fi = 0; } }
+      const ch = prog[bar];
+      form[fi].forEach(n => { if (n.b !== bar) return; M.pluck(root + deg(SC.maj, n.idx), t + n.off * beat, { type:'sine', harm:.2, ratio:3, level:.075, decay:clamp(n.d * beat + .9, 1, 3.2), wet:.55, cutoff:5200, pan:M.r(-.25, .25), ry:.24 + (10 - n.idx) * .04 }); });
+      M.pluck(root - 12 + ch[0], t, { type:'sine', level:.07, decay:beat * 3, wet:.2, ripple:false, pan:0, layer:'bass' });
+      M.pluck(root + ch[1], t + beat, { level:.016, decay:.7, wet:.3, ripple:false, cutoff:1300, pan:-.2, layer:'harm' });
+      M.pluck(root + ch[2], t + beat * 2, { level:.016, decay:.7, wet:.3, ripple:false, cutoff:1300, pan:.2, layer:'harm' });
+      M.pad(ch.map(x => root + x), t, beat * 3 + 1.4, { level:.012, attack:.9, release:1.2, cutoff:750, type:'sine', wet:.6 });
+    }, () => beat * 3);
+  },
+  wobble(M, ph){
+    const root = M.pick([48, 50, 53, 45]), e = 60 / (M.bpm = Math.round(96 * ph.tempo)) / 2;
+    M.key = KEYS[root % 12] + ' 大调 · 弹跳低音';
+    const chords = [[0,4,7,11],[2,6,9,14],[-3,0,4,7],[-5,2,7,11]];
+    M.seq((t, i) => {
+      const s = i % 8, bar = Math.floor(i / 8), ch = chords[Math.floor(bar / 2) % 4];
+      if (s === 0 && bar % 2 === 0) M.pad(ch.map(x => root + x), t, e * 16 + 1, { level:.016, attack:.4, release:1.2, cutoff:900, type:'sine', wet:.4 });
+      if ((s === 0 || s === 3) || (s === 6 && M.rand() < .6)) M.boing(root - 12 + ch[0] + (s === 6 ? 7 : 0), t, { level:.08, dur:e * 1.6 });
+      if (s === 2 || s === 6) M.pluck(root + 36 + M.pick([0, 7]), t, { type:'sine', level:.025, decay:.07, wet:.05, ripple:false, layer:'amb' });
+      if (M.rand() < (s % 2 ? .3 : .5)) M.pluck(root + 12 + deg(SC.maj, Math.floor(M.r(0, 10))), t, { level:.045, decay:.45, wet:.3, cutoff:2200, vib:22, vibRate:6.5 });
+    }, () => e);
+  },
+};
+
+/* =========================================================
+   4. visuals (canvas, monochrome line art, driven by output level + note events)
+   ========================================================= */
+const cv = $('#cv'), g = cv.getContext('2d');
+let W = 0, H = 0, raf = 0, lvl = 0, motion = 1;
+const FG = '243,243,241', S = a => `rgba(${FG},${clamp(a, 0, 1)})`;
+const stars = Array.from({ length:70 }, () => ({ x:Math.random(), y:Math.random(), s:.4 + Math.random() * 1.2, p:Math.random() * TAU, big:Math.random() < .07 }));
+const rain = Array.from({ length:34 }, () => ({ x:Math.random(), v:.05 + Math.random() * .12, l:.05 + Math.random() * .14, o:Math.random() }));
+function resize(){ const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, Math.max(.5, r), 0, TAU); };
+function sparkle(x, y, r, a){ g.strokeStyle = S(a); g.lineWidth = 1; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
+function drawStars(t, n){ for (let i = 0; i < n; i++){ const s = stars[i], a = .15 + .55 * (.5 + .5 * Math.sin(t * .7 * s.s + s.p)); if (s.big) sparkle(s.x * W, s.y * H, 4 + s.s * 2, a); else { g.fillStyle = S(a); circle(s.x * W, s.y * H, s.s * .8); g.fill(); } } }
+const DRAW = {
+  focus(t, cx, cy, R, l){
+    g.lineWidth = 1; g.strokeStyle = S(.1);
+    g.beginPath(); g.moveTo(cx - R * 1.3, cy); g.lineTo(cx + R * 1.3, cy); g.moveTo(cx, cy - R * 1.3); g.lineTo(cx, cy + R * 1.3); g.stroke();
+    for (let i = 1; i <= 7; i++){ const r = R * i / 7 + Math.sin(t * .9 - i * .7) * (2 + l * 26) * (i / 7); g.strokeStyle = S(.16 + .72 * (i / 7) ** 2); g.lineWidth = i === 7 ? 1.5 : 1; circle(cx, cy, r); g.stroke(); }
+    const a = t * .35; g.fillStyle = S(.95); circle(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 3); g.fill();
+  },
+  deep(t, cx, cy, R, l){
+    for (let i = 0; i < 9; i++){
+      const s = R * 1.38 * (1 - i / 10) * (1 + l * .18 * (1 - i / 9));
+      g.save(); g.translate(cx, cy); g.rotate(Math.PI / 4 * (i % 2) + t * .05 * (i % 2 ? 1 : -1));
+      g.strokeStyle = S(.14 + .09 * i); g.lineWidth = 1; g.strokeRect(-s / 2, -s / 2, s, s); g.restore();
+    }
+    g.fillStyle = S(.95); circle(cx, cy, 2.5); g.fill();
+  },
+  relax(t, cx, cy, R, l){
+    for (let i = 0; i < 7; i++){
+      const base = cy + (i - 3) * R * .13, amp = R * .12 * (1 + l * 2.5) * (1 - Math.abs(i - 3) / 5);
+      g.strokeStyle = S(.88 - Math.abs(i - 3) * .22); g.lineWidth = i === 3 ? 1.5 : 1; g.beginPath();
+      for (let x = 0; x <= W; x += 6){ const y = base + Math.sin(x * .012 + t * .5 + i * .8) * amp + Math.sin(x * .004 - t * .3) * amp * .6; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+  },
+  sleep(t, cx, cy, R, l){
+    drawStars(t, 70);
+    g.strokeStyle = S(.1 + l * .5); g.lineWidth = 1; circle(cx, cy, R * 1.12); g.stroke();
+    const mr = R * .5, mx = cx, my = cy + Math.sin(t * .25) * 4, ox = mx + mr * .42, oy = my - mr * .28, orr = mr * .86;
+    g.lineWidth = 1.5; g.strokeStyle = S(.92);
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.arc(ox, oy, orr, 0, TAU); g.clip('evenodd'); circle(mx, my, mr); g.stroke(); g.restore();
+    g.save(); circle(mx, my, mr); g.clip(); circle(ox, oy, orr); g.stroke(); g.restore();
+  },
+  recovery(t, cx, cy, R, l){
+    g.lineWidth = 1;
+    rain.forEach(d => { const y = (((d.o + t * d.v) % 1.2) - .1) * H, x = d.x * W; g.strokeStyle = S(.2); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + d.l * H); g.stroke(); });
+    const L = R * 1.05, Wd = R * .44;
+    g.save(); g.translate(cx, cy + R * .05); g.rotate(-.45 + Math.sin(t * .45) * .06 * (1 + l * 2));
+    g.strokeStyle = S(.92); g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, L * .5); g.bezierCurveTo(Wd, L * .25, Wd, -L * .3, 0, -L * .58); g.bezierCurveTo(-Wd, -L * .3, -Wd, L * .25, 0, L * .5); g.stroke();
+    g.lineWidth = 1; g.beginPath(); g.moveTo(0, L * .78); g.lineTo(0, -L * .48); g.stroke();
+    g.strokeStyle = S(.5);
+    for (let k = 1; k <= 5; k++){ const y = L * .42 - k * L * .15, w = Wd * .62 * (1 - Math.abs(k - 3) * .14); [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(sd * w * .5, y - L * .03, sd * w, y - L * .13); g.stroke(); }); }
+    g.restore();
+  },
+  cradle(t, cx, cy, R, l){
+    drawStars(t, 36);
+    g.strokeStyle = S(.12 + l * .45); g.lineWidth = 1; circle(cx, cy, R * 1.15); g.stroke();
+    const bx = cx, by = cy + R * .22, a = Math.sin(t * 1.1) * .09, rx = R * .95, hr = R * .24, hy = -hr * .55;
+    g.save(); g.translate(bx, by); g.rotate(a);
+    g.lineWidth = 1.5; g.strokeStyle = S(.92);
+    g.beginPath(); g.ellipse(0, 0, rx, R * .55, 0, 0, Math.PI); g.ellipse(0, 0, rx, R * .24, 0, Math.PI, 0, true); g.closePath(); g.stroke();
+    circle(0, hy, hr); g.stroke();
+    g.lineWidth = 1.3;
+    [-1, 1].forEach(s => { g.beginPath(); g.arc(s * hr * .38, hy + hr * .02, hr * .17, .15 * Math.PI, .85 * Math.PI); g.stroke(); });
+    g.beginPath(); g.arc(0, hy + hr * .42, hr * .08, 0, Math.PI); g.stroke();
+    g.restore();
+    g.textAlign = 'center';
+    for (let k = 0; k < 3; k++){
+      const p = (t * .16 + k / 3) % 1, x = bx + hr * 1.1 + Math.sin(p * 6 + k) * 8 + p * R * .3, y = by + hy - hr - p * R * .7;
+      g.fillStyle = S(Math.sin(p * Math.PI) * .8); g.font = `500 ${Math.round(11 + p * 11)}px Figtree, sans-serif`; g.fillText('z', x, y);
+    }
+  },
+  wobble(t, cx, cy, R, l){
+    const R2 = R * .62, bounce = Math.sin(t * 2.4) * (3 + l * 14), sq = Math.sin(t * 2.4) * .04, ox = cx, oy = cy - R * .12 - bounce;
+    g.fillStyle = S(.08); g.beginPath(); g.ellipse(cx, cy + R2 * .98, R2 * (.8 + bounce * .004), R2 * .09, 0, 0, TAU); g.fill();
+    [1, .9].forEach((sc, j) => {
+      g.beginPath();
+      for (let k = 0; k <= 120; k++){
+        const th = k / 120 * TAU, r = R2 * sc * (1 + .07 * Math.sin(3 * th + t * 1.4) + .05 * Math.sin(5 * th - t * 1.9) + (.025 + l * .09) * Math.sin(6 * th + t * 2.6));
+        const x = ox + Math.cos(th) * r * (1 + sq), y = oy + Math.sin(th) * r * (1 - sq);
+        k ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath(); g.strokeStyle = S(j ? .2 : .95); g.lineWidth = j ? 1 : 1.6; g.stroke();
+    });
+    const look = Math.sin(t * .7) * 3, blink = ((t * .23) % 1) > .965;
+    g.fillStyle = S(.95);
+    [-1, 1].forEach(s => { g.beginPath(); g.ellipse(ox + s * R2 * .28 + look, oy - R2 * .12, R2 * .07, blink ? 1 : R2 * .07, 0, 0, TAU); g.fill(); });
+    g.strokeStyle = S(.95); g.lineWidth = 1.6; g.beginPath(); g.arc(ox + look * .5, oy + R2 * .1, R2 * (.16 + l * .1), .18 * Math.PI, .82 * Math.PI); g.stroke();
+  },
+};
+function drawRipples(){
+  const now = E.now();
+  E.events = E.events.filter(e => now - e.at < 2.6);
+  E.events.forEach(e => {
+    const age = now - e.at; if (age < 0) return;
+    const x = e.x * W, y = e.y * H;
+    g.strokeStyle = S((1 - age / 2.6) * .42); g.lineWidth = 1; circle(x, y, 3 + age * 34 * e.s); g.stroke();
+    if (age < .2){ g.fillStyle = S(.9 * (1 - age / .2)); circle(x, y, 2.2); g.fill(); }
+  });
+}
+function frame(ms){
+  if (!isOpen){ raf = 0; return; }
+  const t = ms / 1000 * motion;
+  lvl += (E.level() - lvl) * .12;
+  g.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * .4;
+  const grd = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5);
+  grd.addColorStop(0, S(.07 + lvl * .16)); grd.addColorStop(1, S(0));
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  DRAW[sel](t, cx, cy, R, lvl);
+  drawRipples();
+  raf = requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   5. app state: playback, timer, scenarios
+   ========================================================= */
+let sel = MOD[ST.last] ? ST.last : 'focus', isOpen = false, sheetName = null, curScreen = 'home', settingsFrom = 'home';
+let timer = { total:0, left:0 }, scn = null, wl = null, wIdx = Math.floor(Math.random() * WISDOM.length);
+let libFilter = 'all', favTab = 'songs', obStep = 0, obGoals = new Set(ST.prefs.goals), confirmClear = false, fb = { kind:null, reasons:new Set() };
+const seeds = {}; MODS.forEach(m => { seeds[m.id] = newSeed(); });
+
+let toastT = 0;
+function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
+function buzz(){ if (ST.prefs.haptics && navigator.vibrate) try { navigator.vibrate(8); } catch(e){} }
+async function wake(on){
+  try {
+    if (on && 'wakeLock' in navigator && !wl){ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
+    else if (!on && wl){ await wl.release(); wl = null; }
+  } catch(e){ wl = null; }
+}
+function applyMotion(){ const m = ST.prefs.motion, rm = m === 'on' || (m === 'system' && sysReduced()); document.documentElement.classList.toggle('rm', rm); motion = rm ? .3 : 1; }
+
+function play(id, o = {}){
+  if (id && id !== sel && scn && !o.fromScn){ scn = null; toast('已退出场景'); }
+  if (id) sel = id;
+  if (o.seed) seeds[sel] = o.seed; else if (o.regen) seeds[sel] = newSeed();
+  if (!E.init()){ toast('这个浏览器不支持网页音频'); return false; }
+  const was = E.playing;
+  if (!E.cur || E.cur.id !== sel || E.cur.seed !== seeds[sel]) E.start(sel, seeds[sel]);
+  else if (!E.playing) E.resume();
+  if (!was && !scn && timer.left <= 0 && ST.prefs.defTimer){ timer.total = timer.left = ST.prefs.defTimer * 60; }
+  ST.last = sel; save(); wake(true); buzz(); update();
+  return true;
+}
+function toggle(){ if (E.playing){ E.pause(); wake(false); buzz(); update(); } else play(); }
+function setTimer(min){
+  if (scn){ scn = null; toast('已退出场景，改为定时'); }
+  else toast(min ? `播放 ${min} 分钟后淡出` : '已关闭定时');
+  timer.total = timer.left = min * 60; update();
+}
+function endTimer(){
+  timer.total = timer.left = 0;
+  // TODO(codex): prefs.timerEnd === 'wake' → switch to focus with morning brightness for the last 2 min, then fade (DESIGN.md §7.4)
+  E.pause(8); wake(false); toast('定时到了，声音正在淡出'); update();
+}
+function startScn(id){
+  const s = SCN_BY[id];
+  scn = { id, idx:0, left:s.steps[0].min * 60 }; timer.total = timer.left = 0;
+  play(s.steps[0].id, { fromScn:true });
+  toast(`开始「${s.zh}」，共 ${s.min} 分钟`);
+}
+function nextScn(){
+  const s = SCN_BY[scn.id]; scn.idx++;
+  if (scn.idx < s.steps.length){ const st = s.steps[scn.idx]; scn.left = st.min * 60; play(st.id, { fromScn:true }); toast(`${s.zh}：换到「${MOD[st.id].zh}」`); }
+  else { scn = null; E.pause(8); wake(false); toast(`「${s.zh}」结束了`); update(); }
+}
+const remaining = () => scn ? scn.left + SCN_BY[scn.id].steps.slice(scn.idx + 1).reduce((a, s) => a + s.min * 60, 0) : timer.left;
+
+/* =========================================================
+   6. renderers
+   ========================================================= */
+const backBtn = to => `<button class="round" data-act="go" data-to="${to}" aria-label="返回">${UI.back}</button>`;
+const seg = (k, opts) => opts.map(([v, label]) => `<button type="button" data-act="pref" data-k="${k}" data-v="${v}" aria-pressed="${String(ST.prefs[k]) === String(v)}">${label}</button>`).join('');
+const scnRow = s => `<button class="row" data-act="scn" data-id="${s.id}">${icon(s.steps[0].id)}<div class="row-main"><div class="row-t">${s.zh}<span class="en">${s.min} min</span></div><div class="tl">${s.steps.map(st => `<i style="flex:${st.min}"></i>`).join('')}</div><div class="row-d">${s.steps.map(st => `${MOD[st.id].zh} ${st.min} 分钟`).join(' → ')}</div></div><span class="chev">${UI.chev}</span></button>`;
+
+function renderHome(){
+  const goals = ST.prefs.goals;
+  const core = MODS.filter(m => !m.special).sort((a, b) => goals.includes(b.id) - goals.includes(a.id));
+  $('#dials').innerHTML = core.map(m => `<button class="dial" data-act="play-open" data-id="${m.id}" aria-label="播放${m.zh}">${icon(m.id)}<span>${m.zh}</span></button>`).join('');
+  $('#special').innerHTML = MODS.filter(m => m.special).map(m => `<button class="card" data-act="play-open" data-id="${m.id}">
+      <div class="card-top">${icon(m.id)}<span class="tag">${m.tag}</span></div>
+      <div><div class="card-nm">${m.zh}<span class="en">${m.en}</span></div><p>${m.short}</p></div></button>`).join('');
+  $('#scns').innerHTML = SCN.map(s => `<button class="scn" data-act="scn" data-id="${s.id}">${icon(s.steps[0].id)}<span class="stack"><b>${s.zh}</b><span class="sub">${s.min} 分钟</span></span></button>`).join('');
+  homeLive();
+}
+function homeLive(){
+  const today = Math.floor(minutesOn(dayKey()));
+  $('#ringFg').setAttribute('stroke-dasharray', `${(Math.min(today, 60) / 60 * 125.7).toFixed(1)} 126`);
+  $('#ringN').textContent = today;
+  const favN = ST.fav.songs.length + ST.fav.wisdom.length;
+  const html = [
+    ['favorites', icon('heart'), '收藏', favN ? `${favN} 项` : '还没有'],
+    ['stats', icon('bars'), '记录', `今天 ${today} 分钟`],
+    ['settings', `<span class="ic-wrap">${UI.gear}</span>`, '设置', ''],
+  ].map(([to, ic, t, end]) => `<button class="row" data-act="go" data-to="${to}">${ic}<div class="row-main"><div class="row-t">${t}</div></div><span class="row-end">${end}</span><span class="chev">${UI.chev}</span></button>`).join('');
+  if ($('#mine').innerHTML !== html) $('#mine').innerHTML = html;
+}
+
+function renderLibrary(){
+  const F = [['all','全部'],['focus','专注'],['relax','放松'],['sleep','睡眠'],['special','特别']];
+  const list = MODS.filter(m => libFilter === 'all' || m.cat.includes(libFilter));
+  $('[data-screen=library]').innerHTML = `
+    <div class="sub-top">${backBtn('home')}<h1>全部声景</h1><span></span></div>
+    <div class="seg" role="group" aria-label="筛选">${F.map(([v, l]) => `<button type="button" data-act="lib-filter" data-v="${v}" aria-pressed="${libFilter === v}">${l}</button>`).join('')}</div>
+    <div class="list">${list.map(m => `<div class="row">${icon(m.id)}<div class="row-main"><div class="row-t">${m.zh}<span class="en">${m.en}</span></div><div class="row-d">${m.short}</div><div class="row-d">建议 ${m.span}</div></div><button class="round" data-act="play-open" data-id="${m.id}" aria-label="播放${m.zh}">${UI.play}</button></div>`).join('')}</div>
+    <section><div class="sec-h"><h2>场景</h2><span class="en">Programs</span></div>
+      <div class="list">${SCN.map(scnRow).join('')}</div></section>`;
+}
+
+function renderFav(){
+  const T = [['songs','摇篮曲'],['clips','声景片段'],['wisdom','小道理']];
+  const fmt = ts => { const d = new Date(ts); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+  let body = '';
+  if (favTab === 'wisdom'){
+    body = ST.fav.wisdom.length
+      ? `<div class="list">${ST.fav.wisdom.map(i => `<div class="row"><div class="row-main"><div class="row-t">${WISDOM[i]}</div></div><button class="round" data-act="wis-del" data-i="${i}" aria-label="移除">${UI.x}</button></div>`).join('')}</div>`
+      : `<div class="empty">${icon('wobble')}<b>还没有收进小道理</b><p>扭扭说话时，点一下那句话就能存到这里。</p></div>`;
+  } else {
+    const want = favTab === 'songs';
+    const items = ST.fav.songs.map((s, i) => ({ ...s, i })).filter(s => (s.id === 'cradle') === want).reverse();
+    body = items.length
+      ? `<div class="list">${items.map(s => `<div class="row">${icon(s.id)}<div class="row-main"><div class="row-t">${s.id === 'cradle' ? `第 ${pad4(s.seed)} 首` : `${MOD[s.id].zh} #${pad4(s.seed)}`}</div><div class="row-d">${s.key} · ${s.bpm} BPM</div><div class="row-d">收藏于 ${fmt(s.at)}</div></div><button class="round" data-act="fav-play" data-i="${s.i}" aria-label="播放">${UI.play}</button><button class="round" data-act="fav-del" data-i="${s.i}" aria-label="移除">${UI.x}</button></div>`).join('')}</div>`
+      : `<div class="empty">${icon(want ? 'cradle' : 'heart')}<b>${want ? '还没有收藏的摇篮曲' : '还没有收藏的片段'}</b><p>播放时点右上角的心形，就能按编号把这一段存下来，之后原样再听。</p></div>`;
+  }
+  $('[data-screen=favorites]').innerHTML = `
+    <div class="sub-top">${backBtn('home')}<h1>收藏</h1><span></span></div>
+    <div class="seg" role="group" aria-label="分类">${T.map(([v, l]) => `<button type="button" data-act="fav-tab" data-v="${v}" aria-pressed="${favTab === v}">${l}</button>`).join('')}</div>
+    ${body}`;
+}
+
+function renderStats(){
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const vals = days.map(d => Math.floor(minutesOn(dayKey(d))));
+  const max = Math.max(60, ...vals), today = vals[6];
+  let streak = 0; for (let i = 6; i >= 0 && vals[i] > 0; i--) streak++;
+  const WD = ['日','一','二','三','四','五','六'];
+  const per = Object.entries(ST.stats[dayKey()] || {}).filter(([, s]) => s >= 60).sort((a, b) => b[1] - a[1]);
+  $('[data-screen=stats]').innerHTML = `
+    <div class="sub-top">${backBtn('home')}<h1>记录</h1><button class="round" data-act="go" data-to="settings" aria-label="设置">${UI.gear}</button></div>
+    <section><div class="big"><b>${today}</b><span>分钟</span></div><p class="muted" style="margin:6px 0 0">今天听了多久${streak > 1 ? `，已经连续 ${streak} 天` : ''}</p></section>
+    ${per.length ? `<div class="pills">${per.map(([id, s]) => `<span class="pill">${MOD[id].zh}<span class="en">${Math.floor(s / 60)} min</span></span>`).join('')}</div>`
+      : `<p class="note">今天还没开始。在首页点任意一个声景，播放时间会自动记在这里，暂停的时间不算。</p>`}
+    <section><div class="sec-h"><h2>最近 7 天</h2><span class="en">Minutes</span></div>
+      <div class="bars">${days.map((d, i) => `<div class="bar ${i === 6 ? 'today' : ''}"><em>${vals[i] || ''}</em><i style="height:${Math.max(4, vals[i] / max * 100).toFixed(1)}%"></i><span>${i === 6 ? '今' : WD[d.getDay()]}</span></div>`).join('')}</div></section>
+    <p class="note">数据只存在这台设备的浏览器里。</p>`;
+}
+
+function renderSettings(){
+  $('[data-screen=settings]').innerHTML = `
+    <div class="sub-top">${backBtn(settingsFrom)}<h1>设置</h1><span></span></div>
+    <div class="group"><h3>播放</h3>
+      <div class="set-row"><div>默认定时<small>从暂停开始播放时自动套用（分钟）</small></div><div class="seg">${seg('defTimer', [[0,'关'],[15,'15'],[30,'30'],[60,'60']])}</div></div>
+      <div class="set-row"><div>定时结束时<small>渐醒会在最后 2 分钟换成明亮的专注</small></div><div class="seg">${seg('timerEnd', [['fade','淡出'],['wake','渐醒']])}</div></div>
+      <div class="set-row"><div>音质<small>省电会关掉混响，适合旧手机</small></div><div class="seg">${seg('quality', [['standard','标准'],['lite','省电']])}</div></div>
+    </div>
+    <div class="group"><h3>界面</h3>
+      <div class="set-row"><div>减少动效</div><div class="seg">${seg('motion', [['system','跟随系统'],['on','开'],['off','关']])}</div></div>
+      <div class="set-row"><div>触感反馈<small>只有部分安卓浏览器支持</small></div><button class="switch" role="switch" data-act="pref-toggle" data-k="haptics" aria-checked="${ST.prefs.haptics}" aria-label="触感反馈"></button></div>
+    </div>
+    <div class="group"><h3>数据</h3>
+      <div class="set-row"><div>导出数据<small>复制成 JSON 文本</small></div><button class="pill" data-act="export">复制</button></div>
+      <div class="set-row"><div>清除本地数据<small>收藏、记录和偏好会一起删除</small></div>${confirmClear
+        ? `<div class="confirm"><button class="pill" data-act="clear-no">取消</button><button class="pill" data-act="clear-yes" aria-pressed="true">确定清除</button></div>`
+        : `<button class="pill" data-act="clear-ask">清除</button>`}</div>
+    </div>
+    <div class="group"><h3>关于</h3>
+      <div class="set-row"><div>版本</div><span class="row-end">0.2 原型</span></div>
+      <div class="set-row"><div>隐私<small>声音都在这台设备上实时合成，不上传任何数据。</small></div></div>
+      <button class="set-row" data-act="ob-again"><div>重新看一遍引导</div><span class="chev">${UI.chev}</span></button>
+    </div>`;
+}
+
+function renderOnboard(){
+  const ph = phaseOf();
+  const bodies = [
+    `<h1>你想用 hum 做什么？</h1><p>可以多选，首页会把它们排在前面。之后随时能改。</p>
+     <div class="pills">${GOALS.map(([id, zh]) => `<button class="goal" data-act="goal" data-id="${id}" aria-pressed="${obGoals.has(id)}">${icon(id)}<span>${zh}</span></button>`).join('')}</div>`,
+    `<h1>戴上耳机试一下</h1><p>深度专注用到左右耳 10 Hz 的差频，戴耳机才听得出来。点下面的按钮，声音应该只从对应那一侧出来。</p>
+     <div class="ears"><button class="ear" data-act="ear" data-p="-1"><b>左</b><small>LEFT</small></button><button class="ear" data-act="ear" data-p="1"><b>右</b><small>RIGHT</small></button></div>
+     <p class="note" style="text-align:center">没有耳机也没关系，外放同样能用。</p>`,
+    `<h1>声音会跟着时间变</h1><p>同一个声景，早上和深夜听到的不一样。现在是${ph.zh}。</p>
+     <div class="list">${PHASES.map((p, i) => `<div class="row phase-row ${i === ph.i ? 'now' : ''}"><div class="row-main"><div class="row-t">${p[0]} · ${p[2]}<span class="en">${p[1]}</span></div><div class="row-d">${p[3]}</div></div>${i === ph.i ? '<span class="chip">现在</span>' : ''}</div>`).join('')}</div>`,
+  ];
+  $('[data-screen=onboard]').innerHTML = `<div class="ob">
+    <div class="ob-top"><div class="dots" role="img" aria-label="第 ${obStep + 1} 步，共 3 步">${[0,1,2].map(i => `<i class="${i === obStep ? 'on' : ''}"></i>`).join('')}</div><button class="link" data-act="ob-done">跳过</button></div>
+    <div class="ob-body">${bodies[obStep]}</div>
+    <div class="ob-foot"><button class="btn" data-act="ob-next">${obStep === 2 ? '开始' : '继续'}</button>${obStep ? '<button class="link" style="align-self:center;padding:8px" data-act="ob-prev">上一步</button>' : ''}</div></div>`;
+}
+
+/* player + live bits */
+function update(){
+  const m = MOD[sel], ph = phaseOf(), c = E.cur && E.cur.id === sel ? E.cur : null;
+  document.body.classList.toggle('is-playing', E.playing);
+  $('#mIcon').innerHTML = icon(sel); $('#mNm').textContent = m.zh;
+  [$('#mPlay'), $('#pPlay')].forEach(b => { b.innerHTML = E.playing ? UI.pause : UI.play; b.setAttribute('aria-label', E.playing ? '暂停' : '播放'); });
+  $$('.dial[data-id],.card[data-id],.c-item[data-id]').forEach(b => b.setAttribute('aria-current', String(b.dataset.id === sel)));
+  $('#pEn').textContent = m.en; $('#pTitle').textContent = m.zh;
+  $('#pSub').textContent = `${ph.zh} · ${ph.line}`;
+  $('#pMeta').textContent = c ? `${sel === 'cradle' ? `第 ${pad4(c.seed)} 首` : '#' + pad4(c.seed)} · ${c.key} · ${c.bpm} BPM` : '点播放后实时生成';
+  $('#pDesc').textContent = m.desc;
+  $('#pRegen').setAttribute('aria-label', sel === 'cradle' ? '换一首' : '换一段');
+  const saved = !!(c && isSaved(sel, c.seed));
+  const hb = $('#pHeart'); hb.innerHTML = saved ? UI.heartOn : UI.heart; hb.setAttribute('aria-pressed', String(saved)); hb.disabled = !c;
+  const w = $('#wisdom'); w.hidden = sel !== 'wobble'; if (!w.textContent) w.textContent = WISDOM[wIdx];
+  w.setAttribute('aria-label', '收藏这句：' + w.textContent);
+  centerCarousel(true); status();
+}
+function status(){
+  const st = E.playing ? '播放中' : '已暂停', left = remaining();
+  $('#pStatus').textContent = scn
+    ? `${st} · ${SCN_BY[scn.id].zh} 第 ${scn.idx + 1}/${SCN_BY[scn.id].steps.length} 段 · 剩 ${mmss(left)}`
+    : `${st} · ${timer.left > 0 ? '定时剩 ' + mmss(left) : '不定时'}`;
+  $('#mSt').textContent = !E.playing ? '已暂停' : scn ? `${SCN_BY[scn.id].zh} · 剩 ${mmss(left)}` : timer.left > 0 ? `剩 ${mmss(left)}` : '正在播放';
+  $('#dTimer').textContent = scn ? `场景：${SCN_BY[scn.id].zh}` : `定时：${timer.left > 0 ? mmss(left) : '关'}`;
+  $('#dVol').textContent = `音量：${Math.round(E.vol * 100)}%`;
+  if (curScreen === 'home') homeLive();
+}
+function centerCarousel(smooth){
+  const car = $('#carousel'), el = car.querySelector(`[data-id="${sel}"]`); if (!el) return;
+  car.scrollTo({ left:el.offsetLeft - (car.clientWidth - el.offsetWidth) / 2, behavior:smooth && motion === 1 ? 'smooth' : 'auto' });
+}
+
+/* =========================================================
+   7. layers: screens, player, sheets
+   ========================================================= */
+const SCREENS = ['home','library','favorites','stats','settings'];
+function show(name){
+  if (name === 'settings' && curScreen !== 'settings') settingsFrom = curScreen === 'stats' ? 'stats' : 'home';
+  if (name !== 'settings') confirmClear = false;
+  curScreen = name;
+  $$('.screen').forEach(s => { s.hidden = s.dataset.screen !== name; });
+  $('#dock').hidden = name === 'onboard';
+  ({ home:renderHome, library:renderLibrary, favorites:renderFav, stats:renderStats, settings:renderSettings, onboard:renderOnboard })[name]();
+  window.scrollTo(0, 0); update();
+}
+function route(){
+  const h = location.hash.slice(1);
+  if (!ST.prefs.onboarded){ show('onboard'); return; }
+  if (MOD[h]){ sel = h; show('home'); openPlayer(); return; }
+  show(SCREENS.includes(h) ? h : 'home');
+}
+function go(name){ if (location.hash.slice(1) === name) route(); else location.hash = name; }
+function setInert(){
+  const sheet = !!sheetName;
+  $('#app').inert = isOpen || sheet; $('#dock').inert = isOpen || sheet;
+  $('#player').inert = sheet;
+}
+function openPlayer(){
+  if (isOpen) return;
+  isOpen = true; $('#player').classList.add('open'); setInert();
+  document.documentElement.style.overflow = 'hidden';
+  requestAnimationFrame(() => { resize(); centerCarousel(false); if (!raf) raf = requestAnimationFrame(frame); });
+  update();
+}
+function closePlayer(){
+  isOpen = false; $('#player').classList.remove('open'); setInert();
+  document.documentElement.style.overflow = '';
+}
+const SHEETS = {
+  timer(){
+    const on = n => !scn && (n ? timer.total === n * 60 && timer.left > 0 : timer.left <= 0);
+    return `<h2>定时</h2><p class="lead">只算播放中的时间，到点后用 8 秒淡出。${scn ? '设置定时会退出当前场景。' : ''}</p>
+      <div class="pills">${[0,10,15,30,45,60,90].map(n => `<button class="pill" data-act="timer" data-min="${n}" aria-pressed="${on(n)}">${n ? n + ' 分钟' : '关'}</button>`).join('')}</div>
+      <div class="set-row" style="border:0;padding:0"><div>结束时<small>渐醒：最后 2 分钟换成明亮的专注再淡出，适合午睡</small></div><div class="seg">${seg('timerEnd', [['fade','淡出'],['wake','渐醒']])}</div></div>`;
+  },
+  vol(){
+    return `<h2>音量</h2><p class="lead">这里调的是 hum 自己的音量，手机音量键同样有效。</p>
+      <div class="vol-big">${UI.vol}<input type="range" id="volR" min="0" max="100" value="${Math.round(E.vol * 100)}" data-input="vol" aria-label="音量"><output id="volO">${Math.round(E.vol * 100)}%</output></div>`;
+  },
+  mix(){
+    const mx = mixOf(sel);
+    return `<h2>混音 · ${MOD[sel].zh}</h2><p class="lead">只影响这个声景，会记住你的设置。</p>
+      ${LAYERS.map(([k, n, d]) => `<div class="mix-row"><div><b style="font-weight:500">${n}</b><small>${d}</small></div><output id="mxo-${k}">${Math.round(mx[k] * 100)}%</output><input type="range" id="mix-${k}" min="0" max="150" step="5" value="${Math.round(mx[k] * 100)}" data-input="mix" data-layer="${k}" aria-label="${n}"></div>`).join('')}
+      <button class="pill" data-act="mix-reset" style="align-self:flex-start">恢复默认</button>`;
+  },
+  feedback(){
+    const c = E.cur && E.cur.id === sel ? E.cur : null;
+    return `<h2>这段声音怎么样？</h2><p class="lead">${MOD[sel].zh}${c ? ' #' + pad4(c.seed) : ''}。下一段会参考你的反馈来生成。</p>
+      <div class="faces">${[['like','喜欢'],['meh','一般'],['dislike','不喜欢']].map(([k, l]) => `<button class="face" data-act="fb-kind" data-k="${k}" aria-pressed="${fb.kind === k}">${FACE[k]}<span>${l}</span></button>`).join('')}</div>
+      <div class="pills">${FB_REASONS.map(([k, l]) => `<button class="pill" data-act="fb-reason" data-k="${k}" aria-pressed="${fb.reasons.has(k)}">${l}</button>`).join('')}</div>
+      <button class="btn" data-act="fb-submit" ${fb.kind ? '' : 'disabled'}>提交</button>`;
+  },
+  scenes(){
+    return `<h2>场景</h2><p class="lead">按顺序自动切换声景，结束时淡出。场景进行中手动换声景会退出场景。</p>
+      <div class="list">${SCN.map(scnRow).join('')}</div>`;
+  },
+};
+const SHEET_NAMES = { timer:'定时', vol:'音量', mix:'混音', feedback:'反馈', scenes:'场景' };
+function openSheet(name){
+  sheetName = name;
+  $('#sheet').innerHTML = `<div class="sheet-handle"></div>${SHEETS[name]()}`;
+  $('#sheet').setAttribute('aria-label', SHEET_NAMES[name]);
+  $('#sheetLayer').classList.add('open'); setInert();
+  const f = $('#sheet').querySelector('button,input'); if (f) f.focus({ preventScroll:true });
+}
+function refreshSheet(){ if (!sheetName) return; const y = $('#sheet').scrollTop; $('#sheet').innerHTML = `<div class="sheet-handle"></div>${SHEETS[sheetName]()}`; $('#sheet').scrollTop = y; }
+function closeSheet(){ sheetName = null; $('#sheetLayer').classList.remove('open'); setInert(); }
+
+/* =========================================================
+   8. actions (event delegation via data-act)
+   ========================================================= */
+function finishOnboarding(){
+  ST.prefs.onboarded = true; ST.prefs.goals = [...obGoals];
+  if (ST.prefs.goals.length) sel = ST.prefs.goals[0];
+  save(true); obStep = 0; go('home');
+}
+const ACT = {
+  'splash-skip': () => hideSplash(),
+  go: el => go(el.dataset.to),
+  'play-open': el => { play(el.dataset.id); openPlayer(); },
+  'open-player': () => openPlayer(),
+  'close-player': () => closePlayer(),
+  toggle: () => toggle(),
+  regen: () => { if (play(sel, { regen:true })) toast(sel === 'cradle' ? `写好了第 ${pad4(seeds.cradle)} 首` : '换了一段新的变奏'); },
+  carousel: el => play(el.dataset.id),
+  info: () => { const d = $('#pDesc'); d.hidden = !d.hidden; $('#pInfo').setAttribute('aria-expanded', String(!d.hidden)); requestAnimationFrame(resize); },
+  heart: () => {
+    const c = E.cur; if (!c || c.id !== sel) return;
+    const i = ST.fav.songs.findIndex(s => s.id === c.id && s.seed === c.seed);
+    if (i >= 0){ ST.fav.songs.splice(i, 1); toast('已取消收藏'); }
+    else { ST.fav.songs.push({ id:c.id, seed:c.seed, key:c.key, bpm:c.bpm, at:Date.now() }); toast(c.id === 'cradle' ? `收藏了第 ${pad4(c.seed)} 首` : `收藏了 ${MOD[c.id].zh} #${pad4(c.seed)}`); }
+    save(); update();
+  },
+  'wisdom-save': () => { if (!ST.fav.wisdom.includes(wIdx)){ ST.fav.wisdom.push(wIdx); save(); toast('收进了小道理'); } else toast('这句已经收藏过了'); },
+  sheet: el => openSheet(el.dataset.name),
+  'close-sheet': () => closeSheet(),
+  timer: el => { setTimer(+el.dataset.min); refreshSheet(); },
+  scn: el => { closeSheet(); startScn(el.dataset.id); openPlayer(); },
+  'mix-reset': () => { delete ST.mix[sel]; if (E.cur && E.cur.id === sel) LAYERS.forEach(([k]) => E.cur.setMix(k, 1)); save(); refreshSheet(); },
+  'fb-kind': el => { fb.kind = el.dataset.k; refreshSheet(); },
+  'fb-reason': el => { const k = el.dataset.k; if (fb.reasons.has(k)) fb.reasons.delete(k); else fb.reasons.add(k); refreshSheet(); },
+  'fb-submit': () => {
+    ST.feedback.push({ id:sel, seed:E.cur && E.cur.id === sel ? E.cur.seed : null, kind:fb.kind, reasons:[...fb.reasons], at:Date.now() });
+    if (ST.feedback.length > 200) ST.feedback.splice(0, ST.feedback.length - 200);
+    fb = { kind:null, reasons:new Set() }; save(); closeSheet(); toast('记下了，下一段会参考');
+  },
+  pref: el => {
+    const k = el.dataset.k, raw = el.dataset.v, v = /^\d+$/.test(raw) ? +raw : raw;
+    ST.prefs[k] = v; save();
+    if (k === 'motion') applyMotion();
+    if (k === 'quality') E.setQuality(v);
+    if (curScreen === 'settings') renderSettings();
+    refreshSheet();
+  },
+  'pref-toggle': el => { const k = el.dataset.k; ST.prefs[k] = !ST.prefs[k]; save(); renderSettings(); },
+  export: () => {
+    const txt = JSON.stringify(ST, null, 2);
+    try { navigator.clipboard.writeText(txt).then(() => toast('已复制到剪贴板'), () => toast('浏览器不允许访问剪贴板')); }
+    catch(e){ toast('浏览器不允许访问剪贴板'); }
+  },
+  'clear-ask': () => { confirmClear = true; renderSettings(); },
+  'clear-no': () => { confirmClear = false; renderSettings(); },
+  'clear-yes': () => { try { localStorage.removeItem('hum:v1'); } catch(e){} ST = DEF(); obGoals = new Set(); confirmClear = false; toast('本地数据已清除'); route(); },
+  'ob-again': () => { ST.prefs.onboarded = false; obStep = 0; save(); route(); },
+  goal: el => { const id = el.dataset.id; if (obGoals.has(id)) obGoals.delete(id); else obGoals.add(id); el.setAttribute('aria-pressed', String(obGoals.has(id))); },
+  ear: el => { E.test(+el.dataset.p); el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); },
+  'ob-next': () => { if (obStep < 2){ obStep++; renderOnboard(); } else finishOnboarding(); },
+  'ob-prev': () => { obStep = Math.max(0, obStep - 1); renderOnboard(); },
+  'ob-done': () => finishOnboarding(),
+  'lib-filter': el => { libFilter = el.dataset.v; renderLibrary(); },
+  'fav-tab': el => { favTab = el.dataset.v; renderFav(); },
+  'fav-play': el => { const s = ST.fav.songs[+el.dataset.i]; if (s){ play(s.id, { seed:s.seed }); openPlayer(); } },
+  'fav-del': el => { ST.fav.songs.splice(+el.dataset.i, 1); save(); renderFav(); },
+  'wis-del': el => { ST.fav.wisdom = ST.fav.wisdom.filter(i => i !== +el.dataset.i); save(); renderFav(); },
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const f = ACT[el.dataset.act]; if (f){ e.preventDefault(); f(el, e); }
+});
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.input) return;
+  if (el.dataset.input === 'vol'){ E.setVol(el.value / 100); ST.prefs.vol = E.vol; $('#volO').textContent = el.value + '%'; status(); save(); }
+  if (el.dataset.input === 'mix'){
+    const k = el.dataset.layer, v = el.value / 100;
+    ST.mix[sel] = { ...mixOf(sel), [k]:v }; $('#mxo-' + k).textContent = el.value + '%';
+    if (E.cur && E.cur.id === sel) E.cur.setMix(k, v);
+    save();
+  }
+});
+$('#askForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('#ask').value.trim(); if (!q) return;
+  const hit = RULES.find(([, re]) => re.test(q)), id = hit ? hit[0] : 'focus';
+  play(id); openPlayer();
+  toast(hit ? `为「${q}」选了：${MOD[id].zh}` : `没认出「${q}」，先用「专注」`);
+});
+$('#hints').addEventListener('click', e => { const b = e.target.closest('.hint'); if (!b) return; $('#ask').value = b.textContent; $('#askForm').requestSubmit(); });
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if (e.key === 'Escape'){ if (sheetName) closeSheet(); else if (isOpen) closePlayer(); return; }
+  if (typing) return;
+  if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON'){ e.preventDefault(); toggle(); }
+  if (isOpen && !sheetName && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
+    const i = ORDER.indexOf(sel), n = ORDER[(i + (e.key === 'ArrowRight' ? 1 : -1) + ORDER.length) % ORDER.length]; play(n);
+  }
+  if (isOpen && !sheetName && e.key.toLowerCase() === 'r') ACT.regen();
+});
+// TODO(codex): pointer gestures — swipe stage left/right to switch, drag player header down to close, drag sheet handle down to close (DESIGN.md §7.6)
+// TODO(codex): Media Session metadata + action handlers; visibilitychange handling (DESIGN.md §7.7)
+if ('ResizeObserver' in window) new ResizeObserver(() => { if (isOpen) resize(); }).observe($('#stage'));
+window.addEventListener('hashchange', route);
+window.addEventListener('pagehide', () => save(true));
+try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch(e){}
+
+/* 1 s tick: clock, play-time stats, timer, scenarios */
+function tickClock(){
+  const d = new Date(), ph = phaseOf(d);
+  $('#clock').textContent = `${ph.zh} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  $('#greet').textContent = ph.greet;
+}
+let ticks = 0;
+setInterval(() => {
+  tickClock();
+  if (E.playing && E.cur){
+    const k = dayKey(); ST.stats[k] = ST.stats[k] || {}; ST.stats[k][E.cur.id] = (ST.stats[k][E.cur.id] || 0) + 1;
+    if (++ticks % 10 === 0) save();
+    if (scn){ if (--scn.left <= 0) nextScn(); }
+    else if (timer.left > 0){ if (--timer.left <= 0) endTimer(); }
+  }
+  status();
+}, 1000);
+setInterval(() => {
+  if (sel !== 'wobble' || !E.playing) return;
+  const w = $('#wisdom'); w.style.opacity = 0;
+  setTimeout(() => { wIdx = (wIdx + 1) % WISDOM.length; w.textContent = WISDOM[wIdx]; w.setAttribute('aria-label', '收藏这句：' + w.textContent); w.style.opacity = 1; }, 900);
+}, 13000);
+
+/* =========================================================
+   9. boot
+   ========================================================= */
+$('#mark').innerHTML = brand() + 'hum';
+$('#orb').innerHTML = brand();
+$('#askGo').innerHTML = UI.arrow; $('#chevA').innerHTML = UI.chev;
+$('#mTimer').innerHTML = UI.timer; $('#pTimer').innerHTML = UI.timer;
+$('#pClose').innerHTML = UI.down; $('#pInfo').innerHTML = UI.info;
+$('#pRegen').innerHTML = UI.regen; $('#pVol').innerHTML = UI.vol;
+$('#cFb').innerHTML = UI.note + '反馈'; $('#cMix').innerHTML = UI.sliders + '混音'; $('#cScn').innerHTML = UI.steps + '场景';
+$('#hints').innerHTML = HINTS.map(h => `<button class="hint" type="button">${h}</button>`).join('');
+$('#carousel').innerHTML = MODS.map(m => `<button class="c-item" data-act="carousel" data-id="${m.id}" aria-label="${m.zh}">${icon(m.id)}</button>`).join('');
+applyMotion(); tickClock(); route();
+
+let splashT = 0;
+function hideSplash(){ clearTimeout(splashT); const s = $('#splash'); s.classList.add('out'); setTimeout(() => { s.hidden = true; }, 650); try { sessionStorage.setItem('hum:splash', '1'); } catch(e){} }
+let seen = false; try { seen = sessionStorage.getItem('hum:splash') === '1'; } catch(e){}
+if (seen) $('#splash').hidden = true; else splashT = setTimeout(hideSplash, 1600);
+})();
+</script>
+</body>
+</html>

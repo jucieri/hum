@@ -1,0 +1,223 @@
+# hum 任务单
+
+按顺序做。每个任务的「验收」全部打勾才算完成（打勾方式：把 `- [ ]` 改成 `- [x]`）。规则见根目录 `AGENTS.md`，设计见 `docs/DESIGN.md`。
+
+| 任务 | 内容 | 依赖 | 规模 |
+|---|---|---|---|
+| T1 | 工程脚手架和设计 token | — | 小 |
+| T2 | 纯函数和单元测试 | T1 | 中 |
+| T3 | 音频引擎迁移 | T2 | 大 |
+| T4 | 视觉引擎迁移 | T3 | 中 |
+| T5 | 界面迁移和小补充 | T4 | 大 |
+| T6 | 交互逻辑补全 | T5 | 大 |
+| T7 | 手势和系统集成 | T6 | 中 |
+| T8 | 质量、测试和交付 | T7 | 中 |
+
+---
+
+## T1 工程脚手架和设计 token
+
+**目标：** 一个能跑起来的空工程，样式 token 和原型完全一致。
+
+**步骤：**
+
+1. 按 `DESIGN.md §11` 建目录。`prototype/hum.html` 已经在了，不动它。
+2. `package.json`：只装 `AGENTS.md §11` 白名单里的包，版本写死；加齐 `AGENTS.md §12` 的命令。
+3. `tsconfig.json`：`strict: true`，`noUncheckedIndexedAccess: true`，`noImplicitOverride: true`。
+4. `vite.config.ts`：普通构建；`build:single` 用 vite-plugin-singlefile 输出到 `dist-single/`。
+5. 从原型的 `<style>` 里把 CSS 拆到 `src/styles/`：
+   - `tokens.css`：`:root` 里全部变量，原样复制；
+   - `base.css`：`*` 盒模型、`html/body`、`button`、`:focus-visible`、`[hidden]`、`.rm`；
+   - `components.css`：`.round` `.pill` `.seg` `.btn` `.switch` `.chip` `.row` `.list` `.empty` `.tl` `.sheet*` `.toast` `.mix-row` `.face` 等；
+   - `screens.css`：首页、子页、引导、启动页、迷你播放条、播放器。
+6. `index.html`：Google Fonts 链接（和原型相同）、`<title>hum 声景</title>`、viewport 带 `viewport-fit=cover`。
+7. `src/main.ts`：引入样式，渲染一个空的 `#app`。
+8. 建 `docs/QUESTIONS.md`、`docs/CHANGELOG.md`（已有模板就沿用）。
+
+**验收：**
+
+- [ ] `npm run dev` 打开是纯黑页面，没有控制台报错。
+- [ ] `npm run check` 通过。
+- [ ] `src/styles/` 里的 CSS 规则和原型逐条一致（可以用脚本对比选择器和声明），组件 CSS 里没有颜色字面量。
+- [ ] `package.json` 依赖全部在白名单内且版本写死。
+- [ ] `npm run build:single` 产出单个 HTML 文件。
+
+---
+
+## T2 纯函数和单元测试
+
+**目标：** 先把不依赖 DOM 和 Web Audio 的逻辑抽出来并测好，后面的迁移都踩在它上面。
+
+**步骤：**
+
+1. `audio/rng.ts`：`rng(seed)`（mulberry32，和原型完全一致）、`newSeed(avoid?: number[])`。
+2. `audio/theory.ts`：`mtof`、`KEYS`、`SCALES`（maj、min）、`deg(scale, i)`。
+3. `audio/phase.ts`：`phaseOf(date)`，返回 `DESIGN.md §8.6` 表格里的字段，含 `i`、`zh`、`line`、`greet`、`tempo`、`bright`；另加 `phaseById('morning' | …)`，供渐醒强制使用晨间参数。
+4. `audio/lullaby.ts`：把原型 `RECIPES.cradle` 里的 `snap`、`phrase` 抽成纯函数 `makePhrase(rand, prog): Note[]` 和 `makeForm(rand)`；返回 `{ bar, off, dur, idx }[]`。
+5. `audio/bias.ts`：`deriveBias(feedback, id, now): Bias`，按 `DESIGN.md §8.7` 实现（权重衰减、夹紧、mix 增量）。同文件导出 `seedPrefs(feedback, id)` 返回 `{ liked, avoided }`。
+6. `app/intent.ts`：`matchIntent(q)`，返回 `{ kind: 'module', id } | { kind: 'scene', id } | { kind: 'fallback' }`，外加 `minutes?: number`。按 `DESIGN.md §7.9` 的顺序表，并实现「待补」部分：
+   - 场景词优先：午睡 → nap、番茄 → pomo、睡前 → bed、冥想 → calm、哄睡 → baby；
+   - 时长：`(\d+)\s*分钟`、`半小时` = 30、`(\d+)\s*小时` = 60×n、`一小时` = 60。
+7. `app/store.ts`：`Store` 类型（`DESIGN.md §10`）、`defaults()`、`load(storage)`、`save(storage, store)`、`migrate(raw)`、`mixOf`、`minutesOn`、`streak`、`pruneStats(store, keepDays = 400)`、`capLists(store)`。`storage` 参数可注入（测试用内存实现）。
+8. `content/`：`modules.ts`、`scenes.ts`、`wisdom.ts`、`copy.ts`，内容从原型和 `DESIGN.md §12` 搬。
+
+**验收：**
+
+- [ ] `rng(427)` 前 5 个值和原型（在浏览器控制台里跑原型的 `rng`）完全一致，写成快照测试。
+- [ ] 摇篮曲：对种子 1–200 逐个生成，五条性质（`DESIGN.md §8.8` 末尾）全部成立。
+- [ ] `matchIntent` 至少 30 条用例，包括：「写代码」→ deep、「哄宝宝睡」→ cradle（不是 sleep）、「午睡 20 分钟」→ scene nap + 20、「读论文半小时」→ deep + 30、「随便」→ fallback。
+- [ ] `deriveBias`：无反馈 → 默认值；「太吵」×3 → mix.amb 在 −0.3 到 −0.15 之间；14 天前的反馈权重是今天的 1/4；结果永远在夹紧范围内。
+- [ ] `store`：损坏的 JSON、`v: 0`、缺字段、storage 抛异常，都能返回可用的默认值且不抛错。
+- [ ] 这些文件行覆盖率 ≥ 90%。
+
+---
+
+## T3 音频引擎迁移
+
+**目标：** 和原型听起来一模一样的音频引擎，结构清楚、可测试、确定性。
+
+**步骤：**
+
+1. `audio/engine.ts`：构造函数 `createEngine({ context?: BaseAudioContext })`。主链路、压缩器、analyser、卷积混响（种子 4）、噪声缓冲（种子见 `AGENTS.md §6`）、`start(id, seed, opts)`、`pause(fade)`、`resume()`、`setVolume`、`setMix`、`setQuality`、`level()`、`now()`、`events`、`current`。
+2. `audio/module.ts`：`ModuleCtx`，搬原型 `makeModule` 里的 `noise / drone / pad / pluck / boing / seq / fadeIn / stop / setMix`。每个发声函数带 `layer`。
+3. `audio/recipes/*.ts`：7 个配方逐行搬，参数一个不改。签名改成 `(M, ph, bias)`，并把 bias 接上：
+   - `density` 乘到每个 `M.rand() < p` 的 p 上（结果夹到 0–1）；
+   - `tempo` 乘到 BPM；
+   - `bright` 乘到 pad 截止频率和 focus 拨弦截止频率；
+   - `bias.mix` 加到层默认增益（用户手动混音值优先，见 `DESIGN.md §8.7`）。
+4. 摇篮曲配方改为调用 T2 的 `lullaby.ts`。
+5. 省电模式按 `DESIGN.md §8.10`：混响 0、雨滴概率减半、pad 每音 1 个振荡器。
+6. `start()` 的 `opts` 支持 `{ phaseOverride?: PhaseId, crossfade?: number, bias?: Bias }`（渐醒和午睡要用）。
+7. 种子回避：`newSeed` 不生成 `avoided` 里的值；「换一段」30% 概率取 `liked` 某个值 ±50（夹到 1–9999）。
+
+**验收：**
+
+- [ ] 离线渲染测试：7 个声景 × 种子 427 × 午后时段，各渲染 8 秒：峰值 ≤ 0.89、RMS ≥ 0.003、无 NaN；同参数渲染两次哈希相同。
+- [ ] 人耳对比：同一种子、同一时段，新引擎和原型在两个浏览器标签里并排播放，听不出差别（在 CHANGELOG 里写明逐个声景对比过）。
+- [ ] 连续 `start()` 切换 50 次后，活跃振荡器 ≤ 64，interval 数量回到单模块水平（写一个调试计数器，只在 DEV 下启用）。
+- [ ] 切换、暂停、恢复、音量和混音拖动都没有爆音（离线渲染里检查相邻采样差值 ≤ 0.25）。
+- [ ] `audio/` 目录没有 import `ui/` 或 `app/`。
+
+---
+
+## T4 视觉引擎迁移
+
+**目标：** 播放器中间的 7 个画面和涟漪，和原型一致。
+
+**步骤：**
+
+1. `visual/renderer.ts`：Canvas 尺寸（ResizeObserver、DPR ≤ 2）、rAF 循环、音量平滑、背景径向光、减少动效倍数。对外 `mount(canvas)`、`setScene(id)`、`start()`、`stop()`。
+2. `visual/ripples.ts`：读引擎 `events` 画涟漪（`DESIGN.md §9.2`）。
+3. `visual/scenes/*.ts`：7 个 draw 函数逐行搬。
+4. 页面隐藏（`visibilitychange`）时停止，回来时如果播放器开着就继续。
+
+**验收：**
+
+- [ ] 390×844 下每个声景播放 3 秒后的截图和原型同一时刻截图在视觉上一致（主题物位置、大小、线宽）。
+- [ ] 播放器关闭后 rAF 不再运行（性能面板确认）。
+- [ ] 桌面 Chrome 下 60fps 稳定，单帧脚本时间 < 4ms。
+- [ ] 减少动效开启后，画面速度变为 0.3 倍。
+
+---
+
+## T5 界面迁移和小补充
+
+**目标：** 所有页面、播放器、抽屉迁移到组件化结构，和原型像素一致；补上几个小功能。
+
+**步骤：**
+
+1. `ui/dom.ts`：`$`、`$$`、`data-act` 事件委托、`data-input` 委托、`setInert()`、焦点归还。
+2. `ui/icons.ts`：搬 `ICON`、`UI`、`FACE`、`brand()`。
+3. `ui/components/`：每个组件一个返回 HTML 字符串（或元素）的函数，类名与原型一致。
+4. `ui/screens/`：启动页、引导、首页、全部声景、收藏、记录、设置。
+5. `ui/player-view.ts`、`ui/sheets/`：播放器和 5 个抽屉。
+6. 状态更新拆细：每秒 tick 只更新状态行、迷你条、时钟、环形进度这些文字节点。
+7. 小补充：
+   - 收藏移除后 toast 带「撤销」按钮，5 秒内可恢复（toast 这种情况下允许点击，其余时候不拦截点击）；
+   - 设置 → 数据 → 「导入数据」：页面内展开一个文本框，粘贴 JSON → 校验（用 `migrate`）→ 合并收藏和统计 → toast；
+   - 快捷键 T（定时抽屉）、M（混音抽屉）；
+   - 宽度 ≥ 900px 时，播放器底部显示一行等宽小字：「空格 播放/暂停 · ← → 切换 · R 换一段 · T 定时 · M 混音 · Esc 关闭」；
+   - 抽屉关闭后焦点回到打开它的按钮。
+
+**验收：**
+
+- [ ] 每个页面、每个抽屉在 390×844 下和原型截图对比：布局偏差 ≤ 4px，颜色和字号一致。
+- [ ] 1280×800 下所有页面居中、不拉伸、没有横向滚动。
+- [ ] 只用键盘能完成：进入播放器、切换声景、打开每个抽屉并操作、关闭。
+- [ ] 收藏撤销、导入数据、T/M 快捷键、桌面提示行可用。
+- [ ] 组件里没有硬编码中文，全部来自 `content/`。
+
+---
+
+## T6 交互逻辑补全
+
+**目标：** 把 `DESIGN.md §7` 的状态机和规则完整实现。
+
+**步骤：**
+
+1. `app/player.ts`：状态机 `idle / playing / paused / fading / interrupted`（`DESIGN.md §7.1`），事件表（§7.2）。`fading` 中点播放 → 取消淡出、1.2s 淡回。
+2. `app/timer.ts`：只算播放时间的定时（§7.3）、渐醒（§7.4）。用 `performance.now()` 差值计时，后台节流回来后能补偿，而不是简单每秒减 1。
+3. `app/scenes.ts`：场景运行器（§7.5），包括：
+   - 午睡最后一段用晨间参数（`phaseOverride: 'morning'`）；
+   - 番茄钟「循环 4 轮」开关（放在场景抽屉里番茄钟那一行下方，默认关）：开启后 深度专注 25 → 放松 5 重复 4 次，第 4 轮的放松改为 15 分钟；状态行显示「第 2/4 轮」。
+4. 问句：接入 T2 的 `matchIntent`，场景词开始场景，时长设定时。
+5. 反馈：提交后写入 `feedback`，并更新 `seedPrefs`；下一次 `start()` 时传入 `deriveBias()` 的结果。反馈抽屉的引导语在已有偏置时改为「已根据你之前的反馈调整过」。
+6. 屏幕常亮策略按 §7.7：睡眠、摇篮曲以及哄睡、睡前场景不申请。
+7. 默认定时、定时结束方式、音质、减少动效、触感这些设置全部生效。
+
+**验收：**
+
+- [ ] 单元测试：定时在暂停时不走；渐醒在剩 120 秒时触发且定时 < 5 分钟时不触发；场景在暂停时不走；手动切换声景退出场景；设定时退出场景；番茄钟 4 轮总时长 = 4×25 + 3×5 + 15 = 130 分钟。
+- [ ] 手动测试（时间可以在 DEV 下用 `?speed=60` 之类的调试开关加速，开关只在 DEV 存在）：午睡、番茄钟、哄睡完整跑完，toast 顺序正确，最后淡出。
+- [ ] 淡出过程中点播放能接回来，没有爆音。
+- [ ] 提交「音符太多」×3 后，同一声景新生成的一段，每分钟音符数明显减少（离线渲染统计 events 数量，下降 ≥ 15%）。
+- [ ] 「不喜欢」的种子不会再被「换一段」生成。
+
+---
+
+## T7 手势和系统集成
+
+**目标：** 手机上用起来像个 App。
+
+**步骤：**
+
+1. `app/gestures.ts`：按 `DESIGN.md §7.6` 实现三种手势，用 Pointer Events，跟手位移和弹回。
+2. `app/system.ts`：
+   - Media Session（§7.7）：metadata、artwork（离屏 Canvas 画声景图标，512×512，白线黑底，生成一次缓存 data URL）、play / pause / nexttrack / previoustrack / stop；
+   - `AudioContext` 的 `interrupted` 处理；
+   - Wake Lock 申请、释放和回前台重新申请；
+   - 触感：设置开启且浏览器支持时，播放/暂停、切换、收藏 `vibrate(8)`。
+3. 页面回到前台时立即刷新时钟、状态行；计时补偿（T6 已做）在这里联调。
+
+**验收：**
+
+- [ ] 手机（或 Chrome 设备模拟 + 触摸）上：左右滑切换声景，下拉关闭播放器，下拉关闭抽屉，误触率低（纵向滚动抽屉内容时不会关闭抽屉）。
+- [ ] 锁屏界面 / 系统媒体控制里能看到声景名和图标，能播放、暂停、换一段。
+- [ ] 睡眠类声景播放时屏幕可以正常熄灭；专注类播放时屏幕常亮。
+- [ ] 减少动效开启时，手势仍可用，弹回瞬时完成。
+
+---
+
+## T8 质量、测试和交付
+
+**目标：** 可以交给别人用的版本。
+
+**步骤：**
+
+1. E2E 冒烟流程（`AGENTS.md §13`）。
+2. axe 检查每个页面和抽屉。
+3. 截图：390×844 和 1280×800，每个页面、每个抽屉、每个声景的播放器各一张。
+4. 性能：记录首屏 JS/CSS 体积、播放中主线程占用（Chrome 性能面板，写进 CHANGELOG）。
+5. 构建：`npm run build:single` 产物能直接双击打开使用（不依赖服务器）。
+6. PWA（只用于 `npm run build` 的普通产物，single 版本不带）：`manifest.webmanifest`（名称 hum，背景和主题色 `#000000`，图标用品牌标志生成 192/512 PNG）+ 一个手写的 service worker，缓存应用壳，离线可打开。
+7. 把根目录现有的 `README.md`（交接说明）原样移到 `docs/HANDOFF.md`，再重写 `README.md`：怎么运行、怎么构建、目录说明、致谢里说明界面风格受功能音乐 App 启发、所有声音为实时合成。
+
+**验收：**
+
+- [ ] `npm run check` 和 `npm run e2e` 全部通过。
+- [ ] axe 无 serious / critical。
+- [ ] 首屏 JS（gzip）≤ 60 KB，CSS ≤ 15 KB。
+- [ ] 断网后刷新普通构建版本，应用能打开并播放。
+- [ ] `dist-single/index.html` 双击打开可用。
+- [ ] 全仓库搜索不到 `Endel`、`AI Lullaby`、`Wiggly Wisdom`（`AGENTS.md`、`docs/DESIGN.md §1.3` 和本文件除外）。
+- [ ] 所有 `TODO(codex)` 都已清除；QUESTIONS.md 里每个问题都有「我的选择」。

@@ -1,0 +1,196 @@
+# AGENTS.md — hum 项目给 Codex 的工作规则
+
+你是这个项目的**实现者**。产品、交互、视觉、声音的设计已经定好，写在 `docs/DESIGN.md` 里，原型在 `prototype/hum.html`。你的工作是把原型变成结构清楚、经过测试的工程，并补完 `docs/TASKS.md` 里列出的功能。**不要重新设计。**
+
+本文件里的规则是硬规则。和其他文档冲突时，优先级：
+
+1. 本文件 `AGENTS.md`
+2. `docs/DESIGN.md`
+3. `docs/TASKS.md`
+4. `prototype/hum.html`（文档没写到的视觉和交互细节，照原型做）
+
+---
+
+## 1. 开工前必读（按顺序）
+
+1. 本文件全文。
+2. `docs/DESIGN.md` 全文。尤其是 §4 视觉系统、§7 交互逻辑、§8 音频引擎、§11 代码结构。
+3. `docs/TASKS.md` 里你要做的那个任务。
+4. `prototype/hum.html`：在浏览器里打开，把每个页面、每个抽屉都点一遍，听每个声景至少 30 秒。
+
+## 2. 工作方式
+
+- **按 TASKS.md 的顺序一个任务一个任务做**（T1 → T8）。前一个任务的验收没全部通过，不开始下一个。
+- 每个任务开始前，在 `docs/CHANGELOG.md` 末尾写一行「开始 Tn」；结束时写完成记录（格式见 §14）。
+- **遇到文档没说清楚的地方：** 不要停下来等人。把问题写进 `docs/QUESTIONS.md`（格式见 §14），选一个**最保守、最接近原型**的做法继续，并在代码里留 `// QUESTION(Qn): ...` 注释。
+- **不确定某个视觉细节：** 打开原型对照。原型里怎么做就怎么做。
+- 完成任务的定义见 §15。
+
+## 3. 红线（任何情况下都不准做）
+
+1. **不准使用 Endel 的任何资产或名称**：名字、Logo、图标、插画、截图、声景名（AI Lullaby、Wiggly Wisdom 等）、音频。我们自己的对应物是「摇篮曲 Cradle」和「扭扭 Wobble」。代码、注释、文案、测试数据里都不能出现 Endel 的资产；`docs/DESIGN.md §1.3` 里作为参考说明的提及除外。
+2. **不准加入任何音频文件或采样。** 所有声音都由 Web Audio 振荡器、噪声缓冲和卷积混响实时合成。
+3. **不准引入 UI 框架**（React、Vue、Svelte、Preact、Lit 等）和手势库、动画库、状态管理库。用原生 DOM + TypeScript。
+4. **不准在运行时请求任何网络资源**，Google Fonts 除外。不准加统计、埋点、错误上报、CDN 脚本。
+5. **不准新增运行时依赖。** 开发依赖只能用 §11 白名单里的。
+6. **不准修改 `prototype/hum.html`。** 它是参照物。
+7. **不准改设计 token 的值**，不准新增颜色。确实需要时，先写 QUESTIONS.md，用最接近的已有 token。
+8. **不准做浅色主题**，不准跟随系统切换浅色。
+9. **不准用 `alert()` `confirm()` `prompt()` 和 `window.print()`。** 需要确认的操作在页面里原地展开确认按钮（参考设置页「清除本地数据」）。
+10. **不准新增 localStorage / sessionStorage 键。** 只有 `hum:v1` 和 `hum:splash`。数据结构变更走 `migrate()`。
+11. **不准在声音配方里用 `Math.random()`。** 只能用模块的种子随机 `M.rand()`。引擎里的噪声缓冲和混响脉冲也要用可注入的种子随机（见 §6）。
+12. **不准宣称疗效。** 不写「提升专注力」「治疗失眠」「科学证明」这类话。
+13. **不准删除或重排 `WISDOM` 数组已有的项**（收藏按下标存）。只能在末尾追加。
+14. **不准在没有用户手势的情况下创建或恢复 AudioContext。**
+
+## 4. 视觉规则
+
+- 颜色只用 `src/styles/tokens.css` 里的 CSS 变量。组件 CSS 里不准出现 `#xxx`、`rgb()`、`rgba()` 字面量。唯一例外：Canvas 绘制用的 `FG` 常量，必须和 `--fg` 相等，并在 `visual/renderer.ts` 顶部注释说明。
+- 字号只用 `DESIGN.md §4.2` 的阶梯；字体栈不准删回退项。
+- 线宽：分隔线 1px，图标 1.5，Canvas 主线 1.5–1.6、辅助线 1。
+- 声景图标遵守 64 网格、外圈 r30.5、内容在 36×36 安全区（`DESIGN.md §4.4`）。新图标先画在原型同样的网格里。
+- 可点区域 ≥ 40×40px。主播放按钮 54–60px。
+- 动效时长和缓动只用 `--t-press` `--t-state` `--t-sheet` `--t-layer` 和 `--ease`。
+- 必须支持「减少动效」（`DESIGN.md §4.7`）：`.rm` 类关掉 CSS 动效，Canvas 时间流速 × 0.3。
+- 布局：手机优先，390×844 为基准，内容列最大宽 520px，侧边距 16px。页面任何宽度都不准出现横向滚动条（转盘、圆盘行、场景行这些横向滚动容器除外，它们自己滚）。
+- 安全区：固定在顶部或底部的元素自己加 `env(safe-area-inset-*)`。
+- **像素一致性：** T5 完成时，每个页面在 390×844 下的截图和原型对比，布局位置偏差不超过 4px，颜色和字号完全一致。
+
+## 5. 文案规则
+
+- 所有界面文字放在 `src/content/copy.ts`（声景描述、场景、小道理放在各自的 content 文件）。组件里不准硬编码中文。
+- 语气按 `DESIGN.md §4.8`：短句、主动语态、不用感叹号、不用 emoji、不道歉。
+- 中文标点全角，引号用「」。数字和单位之间空一格：「25 分钟」「10 Hz」「66 BPM」。
+- 英文只出现在等宽小标签里。
+- toast 写结果（「已复制到剪贴板」），按钮写动作（「复制」）。错误说清楚怎么办（「声音被系统打断了，点播放继续」）。
+
+## 6. 音频规则
+
+- 信号流、分层、增益预算、调度器按 `DESIGN.md §8` 实现，**不准改动已有配方的声音参数**（根音候选、BPM、电平、概率、包络）。迁移时逐行对照原型，保证同一种子听起来一样。
+- **确定性：** 同一个 `(声景, 种子, 时段, 偏置, 音质)` 必须产生完全相同的音符序列。实现方式：
+  - 配方内只用 `M.rand()`；
+  - 噪声缓冲用固定种子生成（white = 1，pink = 2，brown = 3，左右声道再各加 100）；
+  - 混响脉冲用固定种子 4；
+  - 引擎构造函数接受一个可选的 `BaseAudioContext`（测试时传 `OfflineAudioContext`）。
+- **无爆音：** 正在发声的 AudioParam 只能用 `linearRampToValueAtTime` / `exponentialRampToValueAtTime` / `setTargetAtTime` 改，时长 ≥ 10ms。只有节点刚创建、还没开始发声时才能直接写 `.value`。指数 ramp 的目标用 0.0001，不用 0。
+- **每个发声函数必须声明所属层**（`amb` `harm` `mel` `bass`）。
+- 一个模块所有声部峰值相加 ≤ 0.35（进压缩器前）。离线渲染 8 秒的峰值 ≤ 0.89（约 -1 dBFS），RMS ≥ 0.003（不是静音），没有 NaN。
+- 调度：只用提前量调度（1.2 秒窗口、120ms 间隔）。不准用 `setTimeout` 直接触发音符。
+- 清理：模块停止后必须清掉所有 interval、停止所有常驻节点、断开总增益。切换 50 次后，`AudioContext` 上挂着的活跃振荡器数要回到单个模块的水平（≤ 64）。
+- AudioContext 只在用户手势里创建和 resume；创建时设置 `navigator.audioSession.type = 'playback'`（存在时）。
+
+## 7. 画面规则
+
+- Canvas 只用一种颜色 `FG`，用透明度做层次；不准用 `shadowBlur`、滤镜、渐变色（背景径向光除外）。
+- 所有尺寸用 `R = min(宽, 高) × 0.4` 的倍数，任何长宽比都不出界。
+- 只在播放器打开且页面可见时跑 rAF。
+- DPR 上限 2。每帧路径点 ≤ 1200。
+- 涟漪事件来自音频引擎（`DESIGN.md §9.2`），视觉层不准自己造假涟漪。
+
+## 8. 无障碍规则
+
+- 所有图标按钮有 `aria-label`（中文）。装饰性 SVG 加 `aria-hidden="true"`。
+- 选中态用 `aria-pressed` / `aria-current` / `aria-checked` / `aria-expanded`，跟原型一致。
+- 播放器和抽屉打开时，下层设 `inert`；抽屉打开时焦点移到第一个可操作元素；关闭后焦点回到触发它的按钮。
+- `:focus-visible` 必须可见（原型样式）。
+- 所有功能都能只用键盘完成（Tab、Enter、空格、Esc、方向键）。
+- 文字对比度：正文 ≥ 4.5:1。`--faint` 不准用在需要阅读的文字上。
+- toast 区域 `role="status" aria-live="polite"`。
+- E2E 里跑 axe，不准有 serious / critical 级别问题。
+
+## 9. 性能规则
+
+- 首屏 JS（gzip）≤ 60 KB，CSS ≤ 15 KB。
+- 中端手机播放中主线程占用 < 15%；Canvas 稳定 60fps（桌面 Chrome 性能面板验证）。
+- 噪声缓冲、混响脉冲只生成一次。
+- 存储写入防抖 400ms；播放统计每 10 秒写一次。
+- 不准在每秒的 tick 里重建整页 DOM；只更新变化的文字节点（原型里 `homeLive()` 先比较再写，照这个思路）。
+
+## 10. 代码规范
+
+- TypeScript `strict: true`。不准用 `any`；确实需要时用 `unknown` 再收窄，或写 `// eslint-disable-next-line` 级别的注释说明原因。
+- 一个文件不超过 300 行；超过就拆。
+- 纯函数（theory、rng、phase、intent、bias、lullaby、store 的序列化）不准碰 DOM 和 Web Audio，必须有单元测试。
+- 模块边界按 `DESIGN.md §11`：`audio/` 不 import `ui/` `app/`；`ui/` 不直接调 Web Audio。
+- 事件处理沿用原型的 `data-act` 委托模式：元素上写 `data-act="xxx"`，`ui/dom.ts` 里一个表分发。
+- 拼 HTML 字符串时，任何来自用户输入的内容（问句输入、导入的 JSON）必须转义，或者用 `textContent`。
+- 命名：文件 kebab-case，类型 PascalCase，函数和变量 camelCase，CSS 类沿用原型。
+- 代码注释用英文；界面文字用中文且只放在 content 目录。
+- 不准留 `console.log`。调试输出用 `import.meta.env.DEV` 包住。
+- 不准有被注释掉的大段旧代码。
+
+## 11. 依赖白名单（全部是 devDependencies，版本写死，不用 ^ ~）
+
+| 包 | 版本 |
+|---|---|
+| vite | 5.4.10 |
+| typescript | 5.6.3 |
+| vitest | 2.1.4 |
+| @vitest/coverage-v8 | 2.1.4 |
+| @playwright/test | 1.48.2 |
+| @axe-core/playwright | 4.10.0 |
+| vite-plugin-singlefile | 2.0.3 |
+| prettier | 3.3.3 |
+
+某个版本装不上时，换成能装上的最接近的版本，并记在 QUESTIONS.md。不准加白名单以外的包。
+
+## 12. 命令
+
+`package.json` 里必须有：
+
+| 命令 | 作用 |
+|---|---|
+| `npm run dev` | 本地开发 |
+| `npm run build` | 普通构建到 `dist/` |
+| `npm run build:single` | 用 vite-plugin-singlefile 构建成一个自包含的 `dist-single/index.html` |
+| `npm run test` | vitest 单元测试 |
+| `npm run e2e` | playwright（冒烟流程、离线渲染检查、axe、截图） |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run format:check` | prettier 检查 |
+| `npm run check` | typecheck + test + format:check，全部通过才算过 |
+
+## 13. 测试要求
+
+- 单元测试：`tests/unit/`，覆盖 theory、rng、phase、intent、bias、lullaby、store、scenes、timer。这些文件行覆盖率 ≥ 90%。
+- 摇篮曲测试必须验证 `DESIGN.md §8.8` 末尾列的五条性质。
+- 离线渲染测试（Playwright 里跑 `OfflineAudioContext`）：每个声景用种子 427 渲染 8 秒，验证峰值、RMS、无 NaN（§6），并且两次渲染的采样数组哈希相同。
+- E2E 冒烟：启动 → 引导 → 首页 → 点专注 → 播放器 → 换一段 → 收藏 → 定时 10 分钟 → 混音拖动 → 关闭 → 收藏页能看到条目 → 记录页 → 设置清除数据回到引导。
+- 截图：390×844 和 1280×800 两种尺寸，每个页面和每个抽屉各一张，存到 `tests/e2e/__screenshots__/`。
+
+## 14. 记录格式
+
+`docs/CHANGELOG.md`，每个任务结束追加：
+
+```
+## Tn 任务名 — YYYY-MM-DD
+- 做了：…
+- 和文档不同的地方：…（没有就写「无」）
+- 截图：tests/e2e/__screenshots__/…
+- 遗留问题：Q3、Q5（没有就写「无」）
+```
+
+`docs/QUESTIONS.md`，每个问题：
+
+```
+## Qn 一句话问题
+- 位置：文件和行号，或 DESIGN.md 章节
+- 我的选择：…
+- 理由：…
+- 状态：待确认
+```
+
+## 15. 任务完成的定义
+
+一个任务只有同时满足下面全部条件才算完成：
+
+1. TASKS.md 里该任务的验收清单全部打勾（在 TASKS.md 里把 `- [ ]` 改成 `- [x]`）。
+2. `npm run check` 通过；涉及界面或声音的任务 `npm run e2e` 也通过。
+3. 该任务范围内没有残留的 `TODO(codex)`。
+4. CHANGELOG 已追加记录；有疑问的已写进 QUESTIONS.md。
+5. 没有违反本文件任何一条红线。
+
+## 16. 提交
+
+- 每个任务至少一个提交，大任务按子项拆成多个提交。
+- 提交信息格式：`T3: port audio engine and recipes`（英文，任务号开头，一行说清楚做了什么）。
+- 不准改写已推送的历史；不准提交 `dist/`、`dist-single/`、`node_modules/`、测试报告。
