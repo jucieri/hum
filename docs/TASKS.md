@@ -4,6 +4,8 @@
 
 当前状态（2026-10-13）：T1–T8 验收清单全部勾选。用户已确认七个声景全部试听且两版没区别；设计取舍和设备验证边界仍保留在 `docs/QUESTIONS.md`、`docs/REVIEW.md` 中供独立复核。
 
+2026-10-13 复核：结论、问题清单和 Q1–Q14 裁定见 `docs/REVIEW-2026-10-13.md`。新增 T9，完成前不对外发布。
+
 | 任务 | 内容                   | 依赖 | 规模 |
 | ---- | ---------------------- | ---- | ---- |
 | T1   | 工程脚手架和设计 token | —    | 小   |
@@ -14,6 +16,7 @@
 | T6   | 交互逻辑补全           | T5   | 大   |
 | T7   | 手势和系统集成         | T6   | 中   |
 | T8   | 质量、测试和交付       | T7   | 中   |
+| T9   | 复核修复               | T8   | 中   |
 
 ---
 
@@ -228,3 +231,44 @@
 - [x] `dist-single/index.html` 双击打开可用。
 - [x] 全仓库搜索不到 `Endel`、`AI Lullaby`、`Wiggly Wisdom`（`AGENTS.md`、`docs/DESIGN.md §1.3` 和本文件除外）。
 - [x] 交付实现源码中的 `TODO(codex)` 都已清除（只读原型的四处原有标记及规则示例保留，见 Q14）；QUESTIONS.md 里每个问题都有「我的选择」。
+
+---
+
+## T9 复核修复
+
+**目标：** 修掉 `docs/REVIEW-2026-10-13.md` 列出的 F1–F9，并让测试覆盖实时播放路径。先读那份报告的第 3、4 节。
+
+**步骤：**
+
+0. 用 `npx prettier --write docs/TASKS.md docs/QUESTIONS.md docs/REVIEW-2026-10-13.md` 格式化本次复核新增的文档，单独提交一次（`T9: format review docs`）。
+1. F1：删除 `src/audio/stable-sum.ts` 及其全部使用。声部输出直接 connect 到所属层的 dry / wet 增益；声部结束时只断开它自己创建的节点。离线和实时走同一条连接路径，NodePool 的 deferCleanup 只决定什么时候断开，不改变连接方式。
+2. F1 测试：
+   - 改写离线确定性测试：同参数两次渲染，音符事件轨迹逐项相同，采样最大绝对差 ≤ 1e-6，替换原来的哈希相等。
+   - 新增实时断音回归测试：Playwright 打开实时 `AudioContext`，用 AudioWorklet 录制。先放一条 220 Hz、增益 0.5 的恒定正弦作为第一个声部，再通过引擎真实的声部接入路径，以 120 声部/秒加入并结束增益为 0 的短音（时长 0–0.4 秒随机），持续 20 秒。录制端第 200 块之后，RMS < 0.05 或没有输入通道的块都算静音块，必须为 0。
+   - 先在 F1 修改前的提交上跑一次这个测试，确认它会失败，把静音块数写进 CHANGELOG。
+3. F2：创建 AudioContext 时要求 `navigator.userActivation.isActive`；`resume()` 只要求 `navigator.userActivation.hasBeenActive`；两个属性不存在时都不检查。
+4. F3：耳机测试音经自己的增益直接接 `destination`，音量 = 当前音量 × 2。`test()` 只在需要时唤醒 AudioContext，不改 master 增益、不改 `playing`；原本没在播放的，1.4 秒后重新 suspend。
+5. F4：新增文案 `playFailed: '没能开始播放，再点一次播放试试'`。`play()`、`startScene()`、耳机测试的 catch 分支改用它；`audioFailed` 只留给 `interrupt()`。
+6. Q3：启动页字标改回 46px（DESIGN §4.2 的 brand 一档）。
+7. F5：触感只在播放/暂停、切换声景、收藏三类动作里调用，去掉全局按钮点击监听。
+8. F6：摇篮曲伴奏（每小节第 2、3 拍）按 density 决定是否发声，概率 min(1, density)，用独立随机流 `rng(seed + 50000)`，不消费 `M.rand()`（DESIGN §8.7）。
+9. F7：午睡场景不申请屏幕常亮。
+10. F8：处于 `interrupted` 时，如果 AudioContext 自己变回 `running`，立刻 `pause(0.05)` 并保持 `interrupted`，等用户点播放。
+11. F9：带时长开始场景时，带 `phaseOverride` 的段保持原时长，其余段按原比例分配剩余时间；总时长短于固定段时，所有段整体按比例缩放。
+12. 更新 `docs/VALIDATION.md`（离线确定性口径、实时断音测试结果）和 `docs/CHANGELOG.md`。
+
+**验收：**
+
+- [ ] 仓库里没有 `StableSum`；`src/audio/` 里每一处 `disconnect(` 都有一行注释说明它断开的是已结束的声部或已停止的整个模块。
+- [ ] 实时断音测试：在 F1 修改前的代码上失败（CHANGELOG 记录了静音块数），修改后 mobile、desktop 两个项目都是 0 个静音块。
+- [ ] 7 个声景离线渲染：峰值、RMS、无 NaN、相邻采样差仍满足 AGENTS §6；同参数两次渲染事件轨迹相同、采样差 ≤ 1e-6。
+- [ ] 7 个声景用种子 427、午后、无反馈时，事件轨迹与 T8 交付版本逐项相同（证明 F1、F6 没有改变声音内容）。
+- [ ] 单元测试：「曾有激活、当前无瞬时激活」时 resume 成功；「从未激活」时 resume 失败；没有瞬时激活时不能创建 AudioContext。
+- [ ] 浏览器测试：播放后暂停 → 重看引导 → 点左右测试，暂停中的声景不出声（录制端只有测试音），引擎 `playing` 保持 false。
+- [ ] 单元测试：非打断失败显示 `playFailed`，系统打断显示 `audioFailed`。
+- [ ] 启动页字标为 46px，截图已更新。
+- [ ] 单元测试：`vibrate` 只在播放/暂停、切换、收藏时被调用；点其他按钮不调用。
+- [ ] 摇篮曲提交三次「音符太多」后，离线 60 秒内伴奏音数量下降，旋律音数量和音高序列不变。
+- [ ] 单元测试：午睡场景 `shouldWakeLock` 为 false；`interrupted` 时收到 `running` 会静音并保持 `interrupted`。
+- [ ] 单元测试：「午睡 60 分钟」= 恢复 58 分钟 + 晨间专注 2 分钟；「番茄 50 分钟」= 深度专注 41.67 分钟 + 放松 8.33 分钟。
+- [ ] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。
