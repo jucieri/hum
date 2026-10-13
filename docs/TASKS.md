@@ -17,6 +17,7 @@
 | T7   | 手势和系统集成         | T6   | 中   |
 | T8   | 质量、测试和交付       | T7   | 中   |
 | T9   | 复核修复               | T8   | 中   |
+| T10  | T9 复核后的两处修正    | T9   | 小   |
 
 ---
 
@@ -277,3 +278,28 @@
 - [x] 单元测试：午睡场景 `shouldWakeLock` 为 false；`interrupted` 时收到 `running` 会静音并保持 `interrupted`。
 - [x] 单元测试：「午睡 60 分钟」= 恢复 58 分钟 + 晨间专注 2 分钟；「番茄 50 分钟」= 深度专注 41.67 分钟 + 放松 8.33 分钟。
 - [x] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。
+
+---
+
+## T10 T9 复核后的两处修正
+
+**目标：** 修掉 `docs/REVIEW-2026-10-13-T9.md` 里的 F10、F11，然后进入实体手机验证。
+
+**步骤：**
+
+1. F10：`src/app/system.ts` 的 `engine.onState` 监听：
+   - `interrupted`：当 `s.playback` 是 `playing` 或 `fading` 时，按打断处理（保持现状）。
+   - `suspended`：只有 `app.engine.playing === true`（不是我们自己请求的暂停）时，才按打断处理。引擎自己的 `pause()` 会先把 `playing` 设为 false 再 suspend，以此区分。
+   - `running` 且 `s.playback === 'interrupted'` 的处理保持不变。
+2. F11：把 Google Fonts 样式表从 `index.html` 的 `<head>` 移出，改为 `main.ts` 启动后用脚本插入 `<link rel="stylesheet">`。两个 preconnect 保留。普通构建和单文件构建都要生效。
+3. `docs/DEVICE_CHECK.md` 已加上 HTTPS 要求和第 8 项，Codex 不用改，只在 README 的运行说明里补一句「手机实测请用 HTTPS 部署地址」。
+4. 更新 `docs/CHANGELOG.md` 和 `docs/VALIDATION.md`。
+
+**验收：**
+
+- [ ] 单元测试：`fading` 中、`engine.playing` 为 false 时收到 `suspended`，不调用 `interrupt()`，不弹任何提示；之后状态正常变成 `paused`。
+- [ ] 单元测试：`playing` 中、`engine.playing` 为 true 时收到 `suspended` 或 `interrupted`，进入 `interrupted` 并提示 `audioFailed`。
+- [ ] 浏览器测试：用真实 AudioContext 跑 10 次「1 分钟定时 → 到点淡出」（可用 DEV 加速，但 8 秒淡出和 8.15 秒 suspend 必须是真实时间），10 次都只出现「定时到了，声音正在淡出」，没有出现 `audioFailed` 文案。
+- [ ] 浏览器测试：把 `fonts.googleapis.com` 的请求挂起、永不返回，首页在 2 秒内出现、能点播放；普通构建和单文件构建各测一次。
+- [ ] 字体可用时，界面字体和截图与 T9 一致。
+- [ ] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。
