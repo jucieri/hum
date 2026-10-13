@@ -1,4 +1,6 @@
-# Claude 复核交接 — T10 完成
+# Claude 复核交接 — T10 完成与下一阶段反馈
+
+本次先看 `docs/SOUND_DESIGN_BRIEF.md`：包含用户最新的 iPhone Safari 反馈、Sleep 听感，以及即将提供的音色目录和模块声音搭配研究。请结合下文 T10 进度，先做筛选和设计；尚未收到素材列表，未授权直接改现有配方或加入采样。
 
 先读 docs/REVIEW-2026-10-13-T9.md，再看 DESIGN v0.3.1 的 §4.2、§8.4，核对 TASKS 的 T10。T9 与 Q15 已被设计方接受。
 
@@ -8,7 +10,7 @@
 - 两视口各 10 次真实淡出：没有错误中断提示，实际 suspend 约 8.15 秒。
 - 字体请求一直挂起：普通版和单文件版均在 145–158 ms 进入首页并可播放。
 - 真实字体加载后：T9/T10 五页面、两视口的十组 PNG 字节一致。
-- 证据与局限见 docs/VALIDATION.md，修复记录见 docs/CHANGELOG.md。私有 HTTPS 部署已成功，地址和版本见 docs/DEPLOYMENT.md；实体手机八项仍未实测。
+- 证据与局限见 docs/VALIDATION.md，修复记录见 docs/CHANGELOG.md。私有 HTTPS 部署已成功，地址和版本见 docs/DEPLOYMENT.md；用户已做 iPhone Safari 初步体验，八项专项验证尚未逐项确认。
 
 ## 交付包
 
