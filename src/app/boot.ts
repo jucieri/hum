@@ -99,9 +99,10 @@ export function boot(): void {
   function ask(q: string) {
     if (!q.trim()) return;
     const intent = matchIntent(q);
-    if (intent.kind === 'scene') player.startScene(intent.id);
+    if (intent.kind === 'scene') player.startScene(intent.id, intent.minutes);
     else player.play(intent.kind === 'module' ? intent.id : 'focus');
-    if (intent.minutes) player.setTimer(intent.minutes);
+    if (intent.minutes && intent.kind !== 'scene')
+      player.setTimer(intent.minutes);
     layers.openPlayer();
     toast(
       formatCopy(intent.kind === 'fallback' ? A.fallback : A.intent, {
@@ -163,10 +164,21 @@ export function boot(): void {
   }
   if (seen) $('#splash').hidden = true;
   else setTimeout(hideSplash, 1600);
-  setInterval(() => {
+  setInterval(
+    () => {
+      player.tick();
+      live(state);
+    },
+    import.meta.env.DEV && location.search.includes('speed=') ? 250 : 1000,
+  );
+  document.addEventListener('visibilitychange', () => {
     player.tick();
     live(state);
-  }, 1000);
+  });
+  if (import.meta.env.DEV)
+    Object.assign(window, {
+      humDebug: { state: () => player.debug?.(), tick: player.tick },
+    });
   setInterval(() => {
     if (state.selected === 'wobble' && state.playing) {
       state.wisdomIndex = (state.wisdomIndex + 1) % WISDOM.length;

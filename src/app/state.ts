@@ -1,21 +1,19 @@
 import type { Store } from './store-types';
 import type { ViewState } from '../ui/types';
 import { newSeed } from '../audio/rng';
+import { createTimer } from './timer';
+import { MODS } from '../content/modules';
+import type { ModuleId } from '../content/types';
 export function createState(store: Store): ViewState {
   return {
     store,
     selected: store.last,
-    seeds: {
-      focus: newSeed(),
-      deep: newSeed(),
-      relax: newSeed(),
-      sleep: newSeed(),
-      recovery: newSeed(),
-      cradle: newSeed(),
-      wobble: newSeed(),
-    },
+    seeds: Object.fromEntries(
+      MODS.map(({ id }) => [id, newSeed(store.seedPrefs[id]?.avoided)]),
+    ) as Record<ModuleId, number>,
     current: null,
     playing: false,
+    playback: 'idle',
     screen: 'home',
     settingsFrom: 'home',
     playerOpen: false,
@@ -29,7 +27,7 @@ export function createState(store: Store): ViewState {
     importDraft: '',
     importError: '',
     feedback: { kind: null, reasons: new Set() },
-    timer: { total: 0, left: 0 },
+    timer: createTimer(),
     scene: null,
     wisdomIndex: 0,
     reduced: false,

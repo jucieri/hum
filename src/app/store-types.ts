@@ -20,7 +20,7 @@ export interface Store {
     haptics: boolean;
   };
   last: ModuleId;
-  mix: Partial<Record<ModuleId, Record<Layer, number>>>;
+  mix: Partial<Record<ModuleId, Partial<Record<Layer, number>>>>;
   fav: { songs: Song[]; wisdom: number[] };
   stats: Record<string, Partial<Record<ModuleId, number>>>;
   feedback: Feedback[];

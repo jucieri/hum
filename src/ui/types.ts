@@ -1,6 +1,9 @@
 import type { Store } from '../app/store-types';
 import type { Current } from '../audio/types';
 import type { ModuleId, SceneId, Feedback } from '../content/types';
+import type { PlayerState } from '../app/player';
+import type { Timer } from '../app/timer';
+import type { SceneRun } from '../app/scenes';
 export type Screen =
   | 'home'
   | 'library'
@@ -15,6 +18,7 @@ export interface ViewState {
   seeds: Record<ModuleId, number>;
   current: Current | null;
   playing: boolean;
+  playback: PlayerState;
   screen: Screen;
   settingsFrom: Screen;
   playerOpen: boolean;
@@ -28,8 +32,8 @@ export interface ViewState {
   importDraft: string;
   importError: string;
   feedback: { kind: Feedback['kind'] | null; reasons: Set<string> };
-  timer: { total: number; left: number };
-  scene: { id: SceneId; index: number; left: number } | null;
+  timer: Timer;
+  scene: SceneRun | null;
   wisdomIndex: number;
   reduced: boolean;
   repeatPomo: boolean;

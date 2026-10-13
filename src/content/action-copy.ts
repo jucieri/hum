@@ -1,4 +1,9 @@
 export const ACTION_COPY = {
+  waking: '快到点了，换成明亮一点的声音',
+  fading: '正在淡出',
+  interrupted: '声音已中断',
+  round: '第 {n}/4 轮',
+  unsupported: '这个浏览器不支持网页音频',
   generated: '点播放后实时生成',
   sceneStep: '{name} 第 {n}/{total} 段',
   changed: '换了一段新的变奏',

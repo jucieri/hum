@@ -5,12 +5,17 @@ import { ACTION_COPY as A } from '../content/action-copy';
 import { SCN } from '../content/scenes';
 import { isModuleId } from './store-validate';
 import { capLists, mixOf } from './store';
+import { effectiveMix } from './mix';
 import type { AppContext } from './context';
 import type { Playback } from './playback';
 import type { Sheet } from '../ui/types';
 export function playerActions(app: AppContext, player: Playback): Actions {
   const s = app.state;
   return {
+    'repeat-pomo': () => {
+      s.repeatPomo = !s.repeatPomo;
+      app.layers.refreshSheet();
+    },
     'play-open': (el) => {
       if (isModuleId(el.dataset.id)) {
         player.play(el.dataset.id);
@@ -61,7 +66,8 @@ export function playerActions(app: AppContext, player: Playback): Actions {
     },
     'mix-reset': () => {
       delete s.store.mix[s.selected];
-      LAYERS.forEach(([layer]) => app.engine.setMix(layer, 1));
+      const automatic = effectiveMix(s.store, s.selected, Date.now());
+      LAYERS.forEach(([layer]) => app.engine.setMix(layer, automatic[layer]));
       app.save();
       app.layers.refreshSheet();
     },
@@ -111,7 +117,7 @@ export function playerInputs(app: AppContext): Actions {
       if (!layer) return;
       const value = Number((el as HTMLInputElement).value) / 100;
       s.store.mix[s.selected] = {
-        ...mixOf(s.store, s.selected),
+        ...s.store.mix[s.selected],
         [layer]: value,
       };
       app.engine.setMix(layer, value);

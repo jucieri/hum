@@ -62,7 +62,7 @@ async function controls() {
       at: 3.02,
       run: () => engine.start('cradle', 427, { phaseOverride: 'afternoon' }),
     },
-    { at: 4, run: () => engine.pause(0.25) },
+    { at: 4, run: () => engine.pause(8) },
     { at: 4.5, run: () => engine.resume() },
     { at: 5, run: () => engine.setMix('bass', 1.5) },
     { at: 6, run: () => engine.setQuality('lite') },

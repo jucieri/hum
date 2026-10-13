@@ -49,7 +49,8 @@ export function readMix(raw: unknown): Store['mix'] {
   const out: Store['mix'] = {};
   for (const [id, value] of Object.entries(record(raw))) {
     if (!isModuleId(id)) continue;
-    const mix = unitMix(),
+    // QUESTION(Q13): Missing layers retain automatic feedback adjustment.
+    const mix: Partial<Record<Layer, number>> = {},
       input = record(value);
     for (const layer of layers) {
       const level = input[layer];

@@ -95,7 +95,8 @@ it('sanitizes nested imported data without sharing defaults', () => {
   expect(data.last).toBe('sleep');
   expect(data.fav.songs).toHaveLength(1);
   expect(data.fav.wisdom).toEqual([0]);
-  expect(data.mix.focus).toEqual({ amb: 1.5, harm: 1, mel: 0, bass: 0.5 });
+  expect(data.mix.focus).toEqual({ amb: 1.5, mel: 0, bass: 0.5 });
+  expect(mixOf(data, 'focus').harm).toBe(1);
   expect(data.stats).toEqual({ '2026-10-13': { focus: 60 } });
   expect(data.feedback[0]?.reasons).toEqual(['good']);
   expect(data.seedPrefs.focus?.liked).toEqual([427]);

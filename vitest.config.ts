@@ -8,7 +8,7 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'src/audio/{rng,theory,phase,bias,lullaby}.ts',
-        'src/app/{intent,store,store-validate,import}.ts',
+        'src/app/{intent,store,store-validate,import,timer,scenes,player,mix}.ts',
       ],
       reporter: ['text', 'json-summary'],
       thresholds: { perFile: true, lines: 90 },

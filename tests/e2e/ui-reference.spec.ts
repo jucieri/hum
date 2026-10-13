@@ -144,6 +144,19 @@ test('matches the prototype layout after documented hard-rule substitutions', as
     ['scenes', '#cScn'],
   ]) {
     for (const p of [page, reference]) await p.locator(trigger!).click();
+    if (name === 'scenes') {
+      // T6 adds an explicit repeat control under the pomodoro row.
+      await reference
+        .locator('#sheet .list .row')
+        .nth(1)
+        .evaluate((row) => {
+          const extra = document.createElement('div');
+          extra.className = 'set-row repeat-row';
+          extra.innerHTML =
+            '<div>循环 4 轮</div><button class="switch" role="switch" aria-label="循环 4 轮" aria-checked="false"></button>';
+          row.after(extra);
+        });
+    }
     await compare(`sheet-${name}`, [
       '#sheet',
       '#sheet h2',

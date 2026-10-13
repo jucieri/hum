@@ -6,24 +6,26 @@ import { dayKey, minutesOn } from '../app/store';
 import { $, text } from './dom';
 import { mmss } from './components/shared';
 import type { ViewState } from './types';
+import { sceneRemaining } from '../app/scenes';
 export function live(s: ViewState): void {
   const scene = SCN.find((item) => item.id === s.scene?.id);
-  const left =
-    s.scene && scene
-      ? s.scene.left +
-        scene.steps
-          .slice(s.scene.index + 1)
-          .reduce((sum, step) => sum + step.min * 60, 0)
-      : s.timer.left;
-  const status = s.playing ? C.playing : C.paused;
+  const left = s.scene ? sceneRemaining(s.scene) : s.timer.left;
+  const status = s.playing
+    ? C.playing
+    : s.playback === 'fading'
+      ? A.fading
+      : s.playback === 'interrupted'
+        ? A.interrupted
+        : C.paused;
+  const round = s.scene?.steps[s.scene.index]?.round;
   text(
     '#pStatus',
-    `${status} · ${scene && s.scene ? formatCopy(A.sceneStep, { name: scene.zh, n: s.scene.index + 1, total: scene.steps.length }) + ' · ' + formatCopy(C.remaining, { time: mmss(left) }) : s.timer.left > 0 ? formatCopy(C.timerRemaining, { time: mmss(left) }) : C.noTimer}`,
+    `${status} · ${scene && s.scene ? (round ? `${scene.zh} ${formatCopy(A.round, { n: round })}` : formatCopy(A.sceneStep, { name: scene.zh, n: s.scene.index + 1, total: s.scene.steps.length })) + ' · ' + formatCopy(C.remaining, { time: mmss(left) }) : s.timer.left > 0 ? formatCopy(C.timerRemaining, { time: mmss(left) }) : C.noTimer}`,
   );
   text(
     '#mSt',
     !s.playing
-      ? C.paused
+      ? status
       : scene
         ? `${scene.zh} · ${formatCopy(C.remaining, { time: mmss(left) })}`
         : s.timer.left > 0

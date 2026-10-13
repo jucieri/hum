@@ -71,3 +71,14 @@
 - 和文档不同的地方：Q11 记录文案分文件统一导出、SVG 线宽及透明按钮热区；Q12 记录同日统计取较大值的幂等导入规则。自动截图禁用外部字体请求，避免联网字体状态影响对照；两边使用相同回退字体。
 - 截图：tests/e2e/**screenshots**/t5-{home,library,favorites,stats,settings,player,onboard-0,onboard-1,onboard-2,sheet-timer,sheet-vol,sheet-mix,sheet-feedback,sheet-scenes}-{mobile,desktop}.png；相应 reference 文件为应用了 Q1–Q3 的浏览器内存对照。
 - 遗留问题：Q11、Q12；T6 的完整播放状态机、精确计时、渐醒和循环场景按任务顺序继续。T8 人耳验收仍待实际试听。
+
+开始 T6 — 2026-10-13
+
+## T6 交互逻辑补全 — 2026-10-13
+
+- 做了：增加 idle/playing/paused/fading/interrupted 状态转换，定时和场景使用 performance.now 差值；暂停冻结、回来补偿经过时间；淡出中播放取消淡出并恢复。统计按真实播放时间累计，每 10 秒触发防抖保存。
+- 做了：渐醒在合格定时剩 120 秒时开始，晨间参数、4 秒交叉淡化、临时旋律增益；手动切换取消渐醒但保留定时。午睡最后一段同样使用晨间参数；四轮番茄钟共 130 分钟，状态显示轮次。完整接入问句场景和时长、反馈偏置与回避种子；默认定时、音质和减少动效生效，常亮策略纯函数已就绪，系统调用按 T7 接入。
+- 做了：npm run check 通过，90 项单元/契约测试，指定纯函数、timer/scenes/player/mix 每文件行覆盖率 100%。npm run e2e 60 项通过，包括午睡、番茄钟、哄睡的 DEV 加速完整流程、提示顺序、暂停不计时、手动退出、淡出恢复、反馈持久化和真实离线音符事件数下降 ≥15%。DEV 加速与状态检查不进入生产构建。
+- 和文档不同的地方：Q13 说明场景自定义时长按比例缩放、临时增益解释以及逐层混音迁移；未新增存储键。场景抽屉新增的循环行按 T6 要求单独加入对照页面，不修改原型文件。
+- 截图：tests/e2e/**screenshots**/t6-{nap,pomo,baby}-{mobile,desktop}.png。
+- 遗留问题：Q13；人耳试听仍留 T8。设备的 Media Session、Wake Lock 和触感调用进入下一任务 T7。
