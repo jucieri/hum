@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test('serves a black, empty, accessible shell without application errors', async ({
+test('serves the accessible onboarding shell without application errors', async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -21,7 +21,8 @@ test('serves a black, empty, accessible shell without application errors', async
   });
   await page.goto('/');
   await expect(page).toHaveTitle('hum 声景');
-  await expect(page.locator('#app')).toBeEmpty();
+  await expect(page.locator('[data-screen="onboard"]')).toBeVisible();
+  await expect(page.locator('#splash')).toBeHidden();
   await expect(page.locator('body')).toHaveCSS(
     'background-color',
     'rgb(0, 0, 0)',
@@ -38,7 +39,7 @@ test('serves a black, empty, accessible shell without application errors', async
     ),
   ).toEqual([]);
   await page.screenshot({
-    path: `tests/e2e/__screenshots__/t1-${testInfo.project.name}.png`,
+    path: `tests/e2e/__screenshots__/t5-onboarding-${testInfo.project.name}.png`,
   });
   expect(errors).toEqual([]);
 });
@@ -52,7 +53,11 @@ test('single-file output opens directly from disk', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(pathToFileURL(resolve(output, 'index.html')).href);
-  await expect(page.locator('#app')).toBeEmpty();
+  await expect(page.locator('[data-screen="onboard"]')).toBeVisible();
+  await expect(page.locator('#splash')).toBeHidden();
+  await page.locator('[data-act="ob-done"]').click();
+  await page.locator('[data-act="play-open"][data-id="focus"]').click();
+  await expect(page.locator('#pPlay')).toHaveAttribute('aria-label', '暂停');
   await expect(page.locator('body')).toHaveCSS(
     'background-color',
     'rgb(0, 0, 0)',

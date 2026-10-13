@@ -1,4 +1,23 @@
 import type { ModuleId, SceneId } from './types';
+export { ACTION_COPY } from './action-copy';
+export {
+  UI_COPY,
+  FILTERS,
+  FAVORITE_TABS,
+  FEEDBACK_KINDS,
+  WEEKDAYS,
+  PREFERENCE_OPTIONS,
+  SETTINGS_COPY,
+} from './ui-copy';
+
+export function formatCopy(
+  template: string,
+  values: Record<string, string | number>,
+): string {
+  return template.replace(/\{([^}]+)\}/g, (match, key: string) =>
+    String(values[key] ?? match),
+  );
+}
 export const HINTS = [
   '写代码',
   '读论文',

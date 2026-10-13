@@ -5,6 +5,7 @@ import { clamp } from './theory';
 import { ModuleCtx } from './module';
 import { createGraph, type AudioGraph } from './graph';
 import { ramp } from './automation';
+import { testTone } from './test-tone';
 import { recipes } from './recipes';
 import type { Current, Quality, Ripple, StartOptions } from './types';
 export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
@@ -107,6 +108,17 @@ export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
     resume,
     dispose,
     events,
+    test(pan: number): void {
+      const wasPlaying = playing;
+      resume();
+      testTone(ensure(), pan);
+      if (!wasPlaying) {
+        const token = version;
+        setTimeout(() => {
+          if (token === version) pause(0.1);
+        }, 1200);
+      }
+    },
     get current(): Current | null {
       return current
         ? {
