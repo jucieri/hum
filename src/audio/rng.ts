@@ -1,0 +1,32 @@
+export type Random = () => number;
+
+export function rng(seed: number): Random {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function pick<T>(rand: Random, values: readonly T[]): T {
+  const value = values[Math.floor(rand() * values.length)];
+  if (value === undefined)
+    throw new RangeError('Cannot select from an empty list');
+  return value;
+}
+
+// Selection entropy belongs to the caller; recipe streams remain independent.
+export function newSeed(
+  avoid: readonly number[] = [],
+  random: Random = Math.random,
+): number {
+  const blocked = new Set(avoid);
+  const choices = Array.from({ length: 9999 }, (_, i) => i + 1).filter(
+    (seed) => !blocked.has(seed),
+  );
+  // QUESTION(Q7): Fail explicitly rather than silently reuse an avoided seed.
+  if (choices.length === 0) throw new RangeError('All seeds are avoided');
+  return pick(random, choices);
+}

@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "build:single": "vite build --mode single",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "e2e": "npm run build:single && playwright test",
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",
