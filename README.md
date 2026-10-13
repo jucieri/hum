@@ -15,6 +15,8 @@ npm run dev
 
 手机实测请用 HTTPS 部署地址。
 
+当前私有测试入口：[hum 声景](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site)。需要登录时使用拥有该站点的同一账号，按 `docs/DEVICE_CHECK.md` 完成八项真机记录。
+
 ## 检查与构建
 
 ```sh

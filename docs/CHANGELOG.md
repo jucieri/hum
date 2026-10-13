@@ -161,3 +161,11 @@
 - 和文档不同的地方：无。load 后插入字体是“应用启动后”规则的具体实现，避免影响 PWA 的 load 监听。
 - 截图：`tests/e2e/__screenshots__/t10-font-hang-{ordinary,single}-{mobile,desktop}.png`、`t10-fonts-{t9,t10}-{home,library,favorites,stats,settings}-{mobile,desktop}.png`；其余原有截图随完整 E2E 更新。
 - 遗留问题：无新增设计问题。部署静态文件到新建私有 Sites 的操作被自动审批拦截，等待用户对具体载荷与目的地授权，见 DEPLOYMENT.md；实体手机八项仍未实测。
+
+## T10 私有 HTTPS 测试部署 — 2026-10-13
+
+- 做了：用户明确授权后，复用现有 Sites 项目，仅上传已验收静态网页与托管配置，发布为仅所有者可访问的站点；地址及版本见 DEPLOYMENT.md。首次打包遇到 Windows 盘符兼容问题，设置 TAR_OPTIONS=--force-local 后打包成功，应用内容未变。
+- 验证：全部七个部署静态文件与 T10 普通构建逐个 SHA-256 相同；发布前权限仅含 owner、没有群组；私有发布接口及部署状态接口确认 succeeded。原有 check 111 项和 e2e 88 项仍对应同一应用文件，本次只更新部署记录。
+- 和文档不同的地方：无。
+- 截图：沿用 T10 已验收截图；未将线上部署结果视作新增真机截图证据。
+- 遗留问题：实体手机八项仍未实测。先前上传授权阻塞已解决。

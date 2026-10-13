@@ -8,7 +8,7 @@
 - 两视口各 10 次真实淡出：没有错误中断提示，实际 suspend 约 8.15 秒。
 - 字体请求一直挂起：普通版和单文件版均在 145–158 ms 进入首页并可播放。
 - 真实字体加载后：T9/T10 五页面、两视口的十组 PNG 字节一致。
-- 证据与局限见 docs/VALIDATION.md，修复记录见 docs/CHANGELOG.md。实体手机八项仍未实测，部署状态见 docs/DEPLOYMENT.md。
+- 证据与局限见 docs/VALIDATION.md，修复记录见 docs/CHANGELOG.md。私有 HTTPS 部署已成功，地址和版本见 docs/DEPLOYMENT.md；实体手机八项仍未实测。
 
 ## 交付包
 
