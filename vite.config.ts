@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { pwa } from './build/pwa';
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: mode === 'single' ? [viteSingleFile()] : [],
+  publicDir: mode === 'single' ? false : 'public',
+  plugins: mode === 'single' ? [viteSingleFile()] : [pwa()],
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
   },

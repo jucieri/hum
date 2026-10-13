@@ -1,6 +1,6 @@
 # Preserve the supplied design references byte-for-byte.
 AGENTS.md
-README.md
+docs/HANDOFF.md
 prototype/
 docs/DESIGN.md
 node_modules/

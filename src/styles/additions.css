@@ -7,6 +7,11 @@
 .sheet h2 {
   touch-action: none;
 }
+/* QUESTION(Q11): Enlarge slider hit areas without moving their visible tracks. */
+input[type='range'] {
+  height: 40px;
+  margin-block: -10px;
+}
 /* QUESTION(Q11): Invisible hit areas preserve the prototype's compact controls. */
 .hint,
 .link,

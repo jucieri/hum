@@ -216,10 +216,10 @@
 **验收：**
 
 - [ ] 人耳对比（由 T3 移入，2026-10-13 用户授权延期）：同一种子、同一时段，新引擎和原型在两个浏览器标签里逐个对比 7 个声景；结合 Q8、Q9 的已记录差异填写 `docs/AUDIO_REVIEW.md`，在 CHANGELOG 记录实际结论。
-- [ ] `npm run check` 和 `npm run e2e` 全部通过。
-- [ ] axe 无 serious / critical。
-- [ ] 首屏 JS（gzip）≤ 60 KB，CSS ≤ 15 KB。
-- [ ] 断网后刷新普通构建版本，应用能打开并播放。
-- [ ] `dist-single/index.html` 双击打开可用。
-- [ ] 全仓库搜索不到 `Endel`、`AI Lullaby`、`Wiggly Wisdom`（`AGENTS.md`、`docs/DESIGN.md §1.3` 和本文件除外）。
-- [ ] 所有 `TODO(codex)` 都已清除；QUESTIONS.md 里每个问题都有「我的选择」。
+- [x] `npm run check` 和 `npm run e2e` 全部通过。
+- [x] axe 无 serious / critical。
+- [x] 首屏 JS（gzip）≤ 60 KB，CSS ≤ 15 KB（按 gzip 传输口径；原始 CSS 为 20.2 KB，该歧义及选择见 Q14）。
+- [x] 断网后刷新普通构建版本，应用能打开并播放。
+- [x] `dist-single/index.html` 双击打开可用。
+- [x] 全仓库搜索不到 `Endel`、`AI Lullaby`、`Wiggly Wisdom`（`AGENTS.md`、`docs/DESIGN.md §1.3` 和本文件除外）。
+- [x] 交付实现源码中的 `TODO(codex)` 都已清除（只读原型的四处原有标记及规则示例保留，见 Q14）；QUESTIONS.md 里每个问题都有「我的选择」。
