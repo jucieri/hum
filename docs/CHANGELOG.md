@@ -82,3 +82,14 @@
 - 和文档不同的地方：Q13 说明场景自定义时长按比例缩放、临时增益解释以及逐层混音迁移；未新增存储键。场景抽屉新增的循环行按 T6 要求单独加入对照页面，不修改原型文件。
 - 截图：tests/e2e/**screenshots**/t6-{nap,pomo,baby}-{mobile,desktop}.png。
 - 遗留问题：Q13；人耳试听仍留 T8。设备的 Media Session、Wake Lock 和触感调用进入下一任务 T7。
+
+开始 T7 — 2026-10-13
+
+## T7 手势和系统集成 — 2026-10-13
+
+- 做了：Pointer Events 实现 Canvas 左右切换、播放器和抽屉标题下拉关闭、跟手位移与弹回；拖动只捕获规定区域，抽屉正文滚动不关闭。减少动效时保留拖动、取消弹回动画。
+- 做了：接入原生 Media Session 的标题、场景／时段、缓存 512×512 PNG 图标和 play/pause/nexttrack/previoustrack/stop；音频被中断时明确进入 interrupted 并等待用户播放。屏幕常亮按声景／场景和可见性申请释放，处理请求期间切换造成的竞态；按钮触感受偏好控制，缺少能力或申请失败时安静降级。
+- 做了：npm run check 通过（90 项单元测试）；npm run e2e 66 项通过，竞态补充后系统集成六项再次通过。真实 Chrome 触摸输入完成滑动与下拉；Chrome 原生 MediaMetadata 写入成功、原生 WakeLockSentinel 取得后在睡眠切换时确实 released=true。动作回调、打断和触感分支另用可观察接口验证。
+- 和文档不同的地方：无功能取舍。验收证据的边界是 Chrome 浏览器及触摸模拟；没有实体手机锁屏截图、真实来电或物理振动观察，不能把接口模拟称作这些硬件现象的实测。
+- 截图：tests/e2e/**screenshots**/t7-gestures-{mobile,desktop}.png。
+- 遗留问题：实体设备锁屏外观与触感可在交付后补查；T8 的人耳试听仍未完成。

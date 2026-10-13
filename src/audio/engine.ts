@@ -17,6 +17,7 @@ export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
   let pauseTimer: ReturnType<typeof setTimeout> | undefined;
   let version = 0;
   const events: Ripple[] = [];
+  const stateListeners = new Set<(state: string) => void>();
   function requireGesture(): void {
     if (navigator.userActivation && !navigator.userActivation.isActive)
       throw new Error('Audio playback requires a user gesture');
@@ -32,6 +33,10 @@ export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
       context = new AudioContext();
     }
     graph = createGraph(context, quality);
+    if (context instanceof AudioContext)
+      context.addEventListener('statechange', () => {
+        stateListeners.forEach((listener) => listener(context!.state));
+      });
     return graph;
   }
   function resume(): void {
@@ -108,6 +113,10 @@ export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
     resume,
     dispose,
     events,
+    onState(listener: (state: string) => void) {
+      stateListeners.add(listener);
+      return () => stateListeners.delete(listener);
+    },
     test(pan: number): void {
       const wasPlaying = playing;
       resume();

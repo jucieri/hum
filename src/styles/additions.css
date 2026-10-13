@@ -1,6 +1,12 @@
 .keyboard-hints {
   display: none;
 }
+.p-bar,
+.p-head,
+.sheet-handle,
+.sheet h2 {
+  touch-action: none;
+}
 /* QUESTION(Q11): Invisible hit areas preserve the prototype's compact controls. */
 .hint,
 .link,

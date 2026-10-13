@@ -1,4 +1,5 @@
 export const ACTION_COPY = {
+  mediaArtist: 'hum · 声景',
   waking: '快到点了，换成明亮一点的声音',
   fading: '正在淡出',
   interrupted: '声音已中断',

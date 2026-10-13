@@ -25,6 +25,8 @@ import { moduleOf } from '../ui/components/shared';
 import { SCN } from '../content/scenes';
 import { WISDOM } from '../content/wisdom';
 import type { AppContext } from './context';
+import { gestures } from './gestures';
+import { system } from './system';
 export function boot(): void {
   document.body.innerHTML = shell();
   const state = createState(load(storage)),
@@ -147,6 +149,8 @@ export function boot(): void {
     }
   });
   keyboard(app, player);
+  gestures(app, player);
+  system(app, player);
   window.addEventListener('hashchange', route);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener(
     'change',
