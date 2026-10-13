@@ -36,8 +36,8 @@
   color: var(--fg);
 }
 .splash h1 {
-  /* QUESTION(Q3): Follow hard rules; see docs/QUESTIONS.md. */
-  font-size: 36px;
+  /* QUESTION(Q3): DESIGN v0.3 restores the dedicated brand size. */
+  font-size: 46px;
   font-weight: 500;
   margin: 0;
   letter-spacing: -0.03em;

@@ -29,6 +29,7 @@ export function shouldWakeLock(
     visible &&
     id !== 'sleep' &&
     id !== 'cradle' &&
+    scene !== 'nap' &&
     scene !== 'baby' &&
     scene !== 'bed'
   );

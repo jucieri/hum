@@ -40,6 +40,7 @@ test('production bundles meet compressed transfer budgets and isolate PWA assets
     route.fulfill({ contentType: 'text/css', body: '' }),
   );
   await page.goto('/');
+  await expect(page.locator('#splash h1')).toHaveCSS('font-size', '46px');
   await page.screenshot({
     path: `tests/e2e/__screenshots__/t8-splash-${info.project.name}.png`,
   });

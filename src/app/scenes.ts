@@ -27,6 +27,24 @@ export function createScene(id: SceneId, repeat = false): SceneRun {
   const steps = sceneSteps(id, repeat);
   return { id, index: 0, left: steps[0]!.min * 60, steps };
 }
+export function scaleScene(run: SceneRun, minutes?: number): SceneRun {
+  if (!minutes || !Number.isFinite(minutes) || minutes < 0) return run;
+  const total = run.steps.reduce((sum, step) => sum + step.min, 0);
+  const fixed = run.steps.reduce(
+    (sum, step) => sum + (step.phaseOverride ? step.min : 0),
+    0,
+  );
+  // QUESTION(Q13): Keep wake stages fixed unless the entire request is shorter.
+  const proportional = minutes < fixed || fixed === total;
+  const scale = proportional
+    ? minutes / total
+    : (minutes - fixed) / (total - fixed);
+  const steps = run.steps.map((step) => ({
+    ...step,
+    min: !proportional && step.phaseOverride ? step.min : step.min * scale,
+  }));
+  return { ...run, steps, left: steps[0]!.min * 60 };
+}
 export function sceneRemaining(run: SceneRun): number {
   return (
     run.left +

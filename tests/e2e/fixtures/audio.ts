@@ -1,42 +1,8 @@
 import { createEngine } from '../../../src/audio/engine';
 import { getBuffers } from '../../../src/audio/buffers';
 import type { ModuleId } from '../../../src/content/types';
-import type { Quality } from '../../../src/audio/types';
-
-export async function metrics(buffer: AudioBuffer) {
-  let peak = 0,
-    energy = 0,
-    delta = 0,
-    finite = true;
-  const samples = new Float32Array(buffer.length * buffer.numberOfChannels);
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const data = buffer.getChannelData(channel);
-    samples.set(data, channel * data.length);
-    for (let i = 0; i < data.length; i++) {
-      const value = data[i]!;
-      finite &&= Number.isFinite(value);
-      peak = Math.max(peak, Math.abs(value));
-      energy += value * value;
-      if (i) delta = Math.max(delta, Math.abs(value - data[i - 1]!));
-    }
-  }
-  const digest = await crypto.subtle.digest('SHA-256', samples.buffer);
-  const hash = [...new Uint8Array(digest)]
-    .map((n) => n.toString(16).padStart(2, '0'))
-    .join('');
-  return { peak, rms: Math.sqrt(energy / samples.length), delta, finite, hash };
-}
-
-async function render(id: ModuleId, quality: Quality = 'standard') {
-  const context = new OfflineAudioContext(2, 48000 * 8, 48000);
-  const engine = createEngine({ context });
-  engine.setQuality(quality);
-  engine.start(id, 427, { phaseOverride: 'afternoon' });
-  engine.prepareOffline(8);
-  const buffer = await context.startRendering();
-  engine.dispose();
-  return metrics(buffer);
-}
+import { compare, cradleDensity } from './offline';
+import { metrics } from './audio-metrics';
 
 async function controls() {
   const context = new OfflineAudioContext(2, 48000 * 8, 48000);
@@ -129,7 +95,13 @@ function cachedBuffers() {
   const context = new OfflineAudioContext(2, 48000, 48000);
   return getBuffers(context) === getBuffers(context);
 }
-export const audioTests = { render, controls, lifecycle, cachedBuffers };
+export const audioTests = {
+  compare,
+  cradleDensity,
+  controls,
+  lifecycle,
+  cachedBuffers,
+};
 declare global {
   interface Window {
     audioTests: typeof audioTests;

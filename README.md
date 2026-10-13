@@ -51,7 +51,15 @@ npm run build:single
 
 原交接 README 按原字节保存在 `docs/HANDOFF.md`。实现状态看 `docs/TASKS.md`，差异及取舍看 `docs/QUESTIONS.md`，测试证据看 `docs/CHANGELOG.md`。交给 Claude 的材料说明见 `docs/REVIEW.md`。
 
-**T1–T8 验收清单已全部勾选。** 用户确认七个声景全部听过、两版没区别，人耳验收记录见 `docs/AUDIO_REVIEW.md`；90 项单元／契约测试与 76 项浏览器测试通过。设计取舍仍待独立复核，尤其是 Q14 的 CSS 体积口径。手机锁屏外观、真实来电和物理触感未做实体设备观察，浏览器接口与触摸模拟已有测试。
+设计方复核见 `docs/REVIEW-2026-10-13.md`，当前规则为 DESIGN v0.3。T9 修复实时声音连接、媒体恢复、耳机测试、触感、密度反馈及场景时长，最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
+
+Q1–Q14 已有设计裁定；T9 新遇到的数值稳定性选择记在 Q15，未放宽采样差阈值。实体手机验证仍需按 `docs/DEVICE_CHECK.md` 记录，不能用桌面测试替代；完成这些设备验证后再对外发布。
+
+## 本地接收复核文件
+
+项目根目录是包含 `package.json` 和 `AGENTS.md` 的文件夹；当前机器上是桌面的 `hum` 文件夹。此次复核压缩包的内容直接合并到这里，结果应为 `hum/AGENTS.md`、`hum/docs/REVIEW-2026-10-13.md`，不要额外套一层 `hum-review-result/`。
+
+下次自行解压前，先用 `git status --short` 查看有无未提交改动；有改动先保留，再按压缩包目录结构合并。也可以直接把压缩包交给 Codex，让它检查结构、导入并提交。Git 提交保存本机可回溯的版本，不会自动上传到远程。
 
 ## 致谢
 

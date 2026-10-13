@@ -4,6 +4,7 @@ import { moduleOf, pad4 } from '../ui/components/shared';
 import type { Actions } from '../ui/dom';
 import type { AppContext } from './context';
 import type { Playback } from './playback';
+import { haptic } from './haptics';
 export function libraryActions(app: AppContext, player: Playback): Actions {
   const s = app.state;
   function changed() {
@@ -14,6 +15,7 @@ export function libraryActions(app: AppContext, player: Playback): Actions {
   function removeSong(index: number) {
     const song = s.store.fav.songs.splice(index, 1)[0];
     if (!song) return;
+    haptic(s.store.prefs.haptics);
     changed();
     app.toast(C.removed, () => {
       if (
@@ -51,6 +53,7 @@ export function libraryActions(app: AppContext, player: Playback): Actions {
     },
     'fav-del': (el) => removeSong(Number(el.dataset.i)),
     'wis-del': (el) => {
+      haptic(s.store.prefs.haptics);
       const i = Number(el.dataset.i);
       s.store.fav.wisdom = s.store.fav.wisdom.filter((value) => value !== i);
       changed();
@@ -68,6 +71,7 @@ export function libraryActions(app: AppContext, player: Playback): Actions {
       );
       if (i >= 0) removeSong(i);
       else {
+        haptic(s.store.prefs.haptics);
         s.store.fav.songs.push({ ...c, at: Date.now() });
         changed();
         app.toast(
@@ -80,6 +84,7 @@ export function libraryActions(app: AppContext, player: Playback): Actions {
     },
     'wisdom-save': () => {
       if (!s.store.fav.wisdom.includes(s.wisdomIndex)) {
+        haptic(s.store.prefs.haptics);
         s.store.fav.wisdom.push(s.wisdomIndex);
         changed();
         app.toast(A.wisdomSaved);

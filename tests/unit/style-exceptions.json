@@ -90,12 +90,6 @@
     "after": "inset 0 2px 18px var(--line)"
   },
   {
-    "selector": ".splash h1",
-    "property": "font-size",
-    "before": "46px",
-    "after": "36px"
-  },
-  {
     "selector": ".dock",
     "property": "background",
     "before": "linear-gradient(to top,var(--bg) 62%,rgba(0,0,0,0))",

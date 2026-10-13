@@ -8,7 +8,8 @@ test('prototype rng runs in the browser and matches the migrated sequence', asyn
   const source = readFileSync('prototype/hum.html', 'utf8');
   const declaration = source.match(/function rng\(seed\).*?\n/)?.[0];
   if (!declaration) throw new Error('Prototype rng not found');
-  await page.goto('/');
+  // The pure RNG comparison needs a browser, not the app's remote font load.
+  await page.goto('about:blank');
   const browserValues = await page.evaluate((text) => {
     const createRandom = new Function(`${text}; return rng;`)() as (
       seed: number,

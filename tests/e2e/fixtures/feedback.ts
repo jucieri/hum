@@ -1,6 +1,6 @@
 import { createEngine } from '../../../src/audio/engine';
 import { deriveBias } from '../../../src/audio/bias';
-import { metrics } from './audio';
+import { metrics } from './audio-metrics';
 async function density(adjusted: boolean) {
   const context = new OfflineAudioContext(2, 24000 * 60, 24000),
     engine = createEngine({ context });

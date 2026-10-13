@@ -6,7 +6,6 @@ import type {
 } from './types';
 import { lfo, panner, type VoiceContext } from './voice-context';
 import { mtof } from './theory';
-import { StableSum } from './stable-sum';
 
 export function noise(
   v: VoiceContext,
@@ -105,9 +104,9 @@ export function pad(
   filter.connect(gain);
   v.out(gain, wet, layer);
   const detunes = v.quality() === 'lite' ? [0] : [-detune, detune];
-  const sum = new StableSum(v.ctx, filter);
-  v.pool.releaseWith(filter, () => sum.dispose());
   const per = 1 / Math.sqrt(midis.length * detunes.length);
+  const oscillators: OscillatorNode[] = [];
+  let inputs: AudioNode[] = [];
   for (const midi of midis)
     for (const d of detunes) {
       const osc = v.pool.source(v.ctx.createOscillator(), true);
@@ -117,8 +116,29 @@ export function pad(
       const voiceGain = v.pool.track(v.ctx.createGain());
       voiceGain.gain.value = per;
       osc.connect(voiceGain);
-      sum.add(voiceGain);
-      osc.start(time);
-      osc.stop(time + dur + 0.1);
+      inputs.push(voiceGain);
+      oscillators.push(osc);
     }
+  // QUESTION(Q15): Wire the entire chord before any oscillator starts.
+  // Immutable internal sums avoid filter-amplified rounding without live rewiring.
+  while (inputs.length > 1) {
+    const next: AudioNode[] = [];
+    for (let i = 0; i < inputs.length; i += 2) {
+      const right = inputs[i + 1];
+      if (!right) {
+        next.push(inputs[i]!);
+        continue;
+      }
+      const sum = v.pool.track(v.ctx.createGain());
+      inputs[i]!.connect(sum);
+      right.connect(sum);
+      next.push(sum);
+    }
+    inputs = next;
+  }
+  inputs[0]?.connect(filter);
+  for (const osc of oscillators) {
+    osc.start(time);
+    osc.stop(time + dur + 0.1);
+  }
 }

@@ -3,7 +3,10 @@ import type { Phase } from '../phase';
 import { KEYS, clamp, deg, SCALES } from '../theory';
 import { makeForm, PROGRESSION } from '../lullaby';
 import { AUDIO_META } from '../../content/audio-copy';
-export function cradle(M: ModuleCtx, ph: Phase): void {
+import type { Bias } from '../bias';
+import { rng } from '../rng';
+export function cradle(M: ModuleCtx, ph: Phase, bias: Bias): void {
+  const accompaniment = rng(M.seed + 50000);
   const root = M.pick([55, 53, 57, 52, 50]),
     beat = 60 / (M.bpm = Math.round(66 * ph.tempo));
   M.key = KEYS[root % 12] + AUDIO_META.cradle;
@@ -53,24 +56,21 @@ export function cradle(M: ModuleCtx, ph: Phase): void {
         ripple: false,
         pan: 0,
       });
-      M.pluck(root + chord[1]!, time + beat, {
-        layer: 'harm',
-        level: 0.016,
-        decay: 0.7,
-        wet: 0.3,
-        ripple: false,
-        cutoff: 1300,
-        pan: -0.2,
-      });
-      M.pluck(root + chord[2]!, time + beat * 2, {
-        layer: 'harm',
-        level: 0.016,
-        decay: 0.7,
-        wet: 0.3,
-        ripple: false,
-        cutoff: 1300,
-        pan: 0.2,
-      });
+      for (const [offset, pan] of [
+        [1, -0.2],
+        [2, 0.2],
+      ] as const) {
+        if (accompaniment() >= Math.min(1, bias.density)) continue;
+        M.pluck(root + chord[offset]!, time + beat * offset, {
+          layer: 'harm',
+          level: 0.016,
+          decay: 0.7,
+          wet: 0.3,
+          ripple: false,
+          cutoff: 1300,
+          pan,
+        });
+      }
       M.pad(
         chord.map((pitch) => root + pitch),
         time,

@@ -23,15 +23,20 @@ for (const id of ids)
   test(`${id}: offline output is finite, audible and reproducible`, async ({
     page,
   }, info) => {
-    const [first, second, lite] = await page.evaluate(
-      async (id) => [
-        await window.audioTests.render(id),
-        await window.audioTests.render(id),
-        await window.audioTests.render(id, 'lite'),
-      ],
+    const result = await page.evaluate(
+      (id) => window.audioTests.compare(id),
       id,
     );
-    expect(first!.hash).toBe(second!.hash);
+    const { first, second, lite } = result;
+    await info.attach(`${id}-difference`, {
+      body: JSON.stringify({ maxDifference: result.maxDifference }),
+      contentType: 'application/json',
+    });
+    expect(result.firstTrace).toEqual(result.secondTrace);
+    expect(result.firstEvents).toEqual(result.secondEvents);
+    expect(result.maxDifference).toBeLessThanOrEqual(1e-6);
+    expect(result.liteDifference).toBeLessThanOrEqual(1e-6);
+    expect(result.liteTrace).toEqual(result.liteSecondTrace);
     for (const output of [first!, lite!]) {
       expect(output.finite).toBe(true);
       expect(output.peak).toBeLessThanOrEqual(0.89);
@@ -39,10 +44,33 @@ for (const id of ids)
       expect(output.delta).toBeLessThanOrEqual(0.25);
     }
     await info.attach(`${id}-metrics`, {
-      body: JSON.stringify({ first, second, lite }, null, 2),
+      body: JSON.stringify(
+        {
+          first,
+          second,
+          lite,
+          maxDifference: result.maxDifference,
+          liteDifference: result.liteDifference,
+          voiceEvents: result.firstTrace.length,
+        },
+        null,
+        2,
+      ),
       contentType: 'application/json',
     });
   });
+
+test('cradle feedback thins accompaniment without changing melody', async ({
+  page,
+}, info) => {
+  const result = await page.evaluate(() => window.audioTests.cradleDensity());
+  expect(result.after).toBeLessThan(result.before);
+  expect(result.adjustedMelody).toEqual(result.melody);
+  await info.attach('cradle-density', {
+    body: JSON.stringify(result),
+    contentType: 'application/json',
+  });
+});
 
 test('transport, volume, mix and quality transitions are continuous', async ({
   page,

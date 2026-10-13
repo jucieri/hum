@@ -128,6 +128,18 @@ test('native metadata and media actions, wake exemptions, interruption and hapti
   await expect(page.locator('#pStatus')).toContainText('声音已中断');
   await expect(page.locator('#toast')).toContainText('点播放继续');
   await page.evaluate(() => {
+    const ctx = window.systemTest.context!;
+    Object.defineProperty(ctx, 'state', {
+      value: 'running',
+      configurable: true,
+    });
+    ctx.dispatchEvent(new Event('statechange'));
+  });
+  expect(await page.evaluate(() => window.humDebug.state().enginePlaying)).toBe(
+    false,
+  );
+  await expect(page.locator('#pStatus')).toContainText('声音已中断');
+  await page.evaluate(() => {
     Reflect.deleteProperty(window.systemTest.context!, 'state');
   });
   await media(page, 'play');

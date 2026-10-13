@@ -5,6 +5,10 @@ import { defaults } from '../../src/app/store';
 import type { AppContext } from '../../src/app/context';
 import type { Current, StartOptions } from '../../src/audio/types';
 import type { ModuleId } from '../../src/content/types';
+import { ACTION_COPY } from '../../src/content/action-copy';
+import { onboardingActions } from '../../src/app/actions-onboarding';
+import { libraryActions } from '../../src/app/actions-library';
+import { playerActions } from '../../src/app/actions-player';
 function fixture() {
   let now = 0,
     current: Current | null = null;
@@ -23,7 +27,13 @@ function fixture() {
     state,
     engine,
     visual: { setScene: vi.fn() },
-    view: { update: vi.fn() },
+    view: { update: vi.fn(), render: vi.fn() },
+    layers: {
+      refreshSheet: vi.fn(),
+      openPlayer: vi.fn(),
+      closePlayer: vi.fn(),
+      closeSheet: vi.fn(),
+    },
     save: vi.fn(),
     toast: vi.fn(),
   } as unknown as AppContext;
@@ -46,6 +56,62 @@ it('initial generation also excludes persisted avoided seeds', () => {
     avoided: Array.from({ length: 9998 }, (_, i) => i + 1),
   };
   expect(createState(store).seeds.focus).toBe(9999);
+});
+it('reports playback failures separately from system interruption, including onboarding', () => {
+  const f = fixture();
+  f.engine.start.mockImplementation(() => {
+    throw new Error('Creation failed');
+  });
+  expect(f.player.play('focus')).toBe(false);
+  expect(f.app.toast).toHaveBeenLastCalledWith(ACTION_COPY.playFailed);
+  f.player.startScene('nap');
+  expect(f.app.toast).toHaveBeenLastCalledWith(ACTION_COPY.playFailed);
+  f.app.engine.test = () => {
+    throw new Error('Test tone failed');
+  };
+  onboardingActions(f.app).ear!(
+    { dataset: { p: '-1' } } as unknown as HTMLElement,
+    {} as Event,
+  );
+  expect(f.app.toast).toHaveBeenLastCalledWith(ACTION_COPY.playFailed);
+  f.state.playback = 'playing';
+  f.player.interrupt();
+  expect(f.app.toast).toHaveBeenLastCalledWith(ACTION_COPY.audioFailed);
+});
+it('vibrates only for transport, switching and favorites, respecting the setting', () => {
+  const vibrate = vi.fn();
+  vi.stubGlobal('navigator', { vibrate });
+  try {
+    const f = fixture();
+    const element = {
+      dataset: { v: 'all', min: '10' },
+    } as unknown as HTMLElement;
+    const event = {} as Event;
+    f.player.play();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    f.player.pause();
+    expect(vibrate).toHaveBeenCalledTimes(2);
+    f.player.play('deep');
+    expect(vibrate).toHaveBeenCalledTimes(3);
+    const library = libraryActions(f.app, f.player);
+    library.heart!(element, event);
+    expect(vibrate).toHaveBeenCalledTimes(4);
+    library.heart!(element, event);
+    expect(vibrate).toHaveBeenCalledTimes(5);
+    const actions = playerActions(f.app, f.player);
+    actions['repeat-pomo']!(element, event);
+    actions.timer!(element, event);
+    actions['close-player']!(element, event);
+    library['lib-filter']!(element, event);
+    expect(vibrate).toHaveBeenCalledTimes(5);
+    f.state.store.prefs.haptics = false;
+    f.player.pause();
+    f.player.play('sleep');
+    library.heart!(element, event);
+    expect(vibrate).toHaveBeenCalledTimes(5);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 it('manual switching and timer selection exit scenes, regeneration does not', () => {
   const f = fixture();

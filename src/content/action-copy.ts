@@ -17,6 +17,7 @@ export const ACTION_COPY = {
   copied: '已复制到剪贴板',
   copyFailed: '浏览器不允许访问剪贴板',
   audioFailed: '声音被系统打断了，点播放继续',
+  playFailed: '没能开始播放，再点一次播放试试',
   cleared: '本地数据已清除',
   timerSet: '播放 {n} 分钟后淡出',
   timerOff: '已关闭定时',

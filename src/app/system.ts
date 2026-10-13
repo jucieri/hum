@@ -108,9 +108,13 @@ export function system(app: AppContext, player: Playback): void {
       }
   }
   app.engine.onState((state) => {
+    if (state === 'running' && s.playback === 'interrupted') {
+      app.engine.pause(0.05);
+      return;
+    }
     if (
       (state === 'interrupted' || state === 'suspended') &&
-      s.playback === 'playing'
+      (s.playback === 'playing' || s.playback === 'fading')
     )
       player.interrupt();
   });
@@ -122,14 +126,6 @@ export function system(app: AppContext, player: Playback): void {
     player.tick();
     live(s);
     void syncWake();
-  });
-  document.addEventListener('click', (event) => {
-    if (
-      s.store.prefs.haptics &&
-      event.target instanceof Element &&
-      event.target.closest('button:not([disabled])')
-    )
-      navigator.vibrate?.(8);
   });
   window.addEventListener('pagehide', () => {
     generation++;

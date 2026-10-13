@@ -34,6 +34,7 @@ export function createGraph(ctx: BaseAudioContext, quality: Quality) {
     buffers,
     data: new Float32Array(1024),
     dispose: () =>
+      // Both modules have been stopped before their shared graph is detached.
       [master, compressor, analyser, reverb, damp, verbGain].forEach((node) =>
         node.disconnect(),
       ),

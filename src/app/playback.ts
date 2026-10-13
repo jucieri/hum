@@ -14,7 +14,13 @@ import {
   advanceTimer,
   cancelWake,
 } from './timer';
-import { createScene, advanceScene, sceneRemaining } from './scenes';
+import {
+  createScene,
+  advanceScene,
+  sceneRemaining,
+  scaleScene,
+} from './scenes';
+import { haptic } from './haptics';
 import { transition } from './player';
 import type { AppContext } from './context';
 import { moduleOf } from '../ui/components/shared';
@@ -159,20 +165,22 @@ export function createPlayback(
       )
         s.timer = createTimer(s.store.prefs.defTimer);
       update();
+      if (was !== 'playing' || switching || options.regen || options.seed)
+        haptic(s.store.prefs.haptics);
       return true;
     } catch {
-      app.toast(
-        typeof AudioContext === 'undefined' ? C.unsupported : C.audioFailed,
-      );
+      app.toast(C.playFailed);
       return false;
     }
   }
   function pause() {
     tick();
+    const was = s.playback;
     app.engine.pause();
     s.playback = transition(s.playback, 'PAUSE');
     app.save();
     update();
+    if (was === 'playing' || was === 'fading') haptic(s.store.prefs.haptics);
   }
   function toggle() {
     if (s.playback === 'playing') pause();
@@ -193,19 +201,14 @@ export function createPlayback(
   }
   function startScene(id: SceneId, minutes?: number) {
     tick();
-    const run = createScene(id, s.repeatPomo);
-    // QUESTION(Q13): Explicit duration scales a scene without discarding its final stage.
-    if (minutes) {
-      const scale = (minutes * 60) / sceneRemaining(run);
-      run.steps = run.steps.map((step) => ({ ...step, min: step.min * scale }));
-      run.left = run.steps[0]!.min * 60;
-    }
+    const run = scaleScene(createScene(id, s.repeatPomo), minutes);
     try {
       start(run.steps[0]!.id);
       s.scene = run;
       s.timer = createTimer();
       s.playback = 'playing';
       update();
+      haptic(s.store.prefs.haptics);
       app.toast(
         formatCopy(C.sceneStart, {
           name: SCN.find((scene) => scene.id === id)!.zh,
@@ -213,7 +216,7 @@ export function createPlayback(
         }),
       );
     } catch {
-      app.toast(C.audioFailed);
+      app.toast(C.playFailed);
     }
   }
   function interrupt() {
@@ -238,6 +241,7 @@ export function createPlayback(
     ...(import.meta.env.DEV
       ? {
           debug: () => ({
+            enginePlaying: app.engine.playing,
             playback: s.playback,
             timer: { ...s.timer },
             scene: s.scene,

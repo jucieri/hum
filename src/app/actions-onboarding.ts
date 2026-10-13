@@ -27,7 +27,7 @@ export function onboardingActions(app: AppContext): Actions {
         void el.offsetWidth;
         el.classList.add('ping');
       } catch {
-        app.toast(ACTION_COPY.audioFailed);
+        app.toast(ACTION_COPY.playFailed);
       }
     },
     'ob-next': () => {

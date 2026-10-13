@@ -18,14 +18,14 @@ export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
   let version = 0;
   const events: Ripple[] = [];
   const stateListeners = new Set<(state: string) => void>();
-  function requireGesture(): void {
-    if (navigator.userActivation && !navigator.userActivation.isActive)
+  function requireActivation(property: 'isActive' | 'hasBeenActive'): void {
+    if (navigator.userActivation?.[property] === false)
       throw new Error('Audio playback requires a user gesture');
   }
   function ensure(): AudioGraph {
     if (graph) return graph;
     if (!context) {
-      requireGesture();
+      requireActivation('isActive');
       const session = (
         navigator as Navigator & { audioSession?: { type: string } }
       ).audioSession;
@@ -41,9 +41,9 @@ export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
   }
   function resume(): void {
     const g = ensure();
-    if (g.ctx instanceof AudioContext && g.ctx.state !== 'running') {
-      requireGesture();
-      void g.ctx.resume();
+    if (g.ctx instanceof AudioContext) {
+      requireActivation('hasBeenActive');
+      if (g.ctx.state !== 'running') void g.ctx.resume();
     }
     version++;
     clearTimeout(pauseTimer);
@@ -118,14 +118,20 @@ export function createEngine({ context }: { context?: BaseAudioContext } = {}) {
       return () => stateListeners.delete(listener);
     },
     test(pan: number): void {
+      const g = ensure();
       const wasPlaying = playing;
-      resume();
-      testTone(ensure(), pan);
+      if (g.ctx instanceof AudioContext && g.ctx.state !== 'running') {
+        requireActivation('hasBeenActive');
+        void g.ctx.resume();
+      }
+      testTone(g, pan, volume * 2);
       if (!wasPlaying) {
-        const token = version;
-        setTimeout(() => {
-          if (token === version) pause(0.1);
-        }, 1200);
+        const token = ++version;
+        clearTimeout(pauseTimer);
+        pauseTimer = setTimeout(() => {
+          if (token === version && !playing && g.ctx instanceof AudioContext)
+            void g.ctx.suspend();
+        }, 1400);
       }
     },
     get current(): Current | null {

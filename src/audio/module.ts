@@ -3,7 +3,6 @@ import type { Bias } from './bias';
 import type { Buffers } from './buffers';
 import type { Phase } from './phase';
 import { NodePool } from './node-pool';
-import { StableSum } from './stable-sum';
 import { rng, pick } from './rng';
 import { clamp } from './theory';
 import { ramp } from './automation';
@@ -45,8 +44,6 @@ export class ModuleCtx {
   readonly rand: () => number;
   readonly phase: Phase;
   readonly layers: Record<Layer, { dry: GainNode; wet: GainNode }>;
-  private readonly sums: Record<Layer, { dry: StableSum; wet: StableSum }>;
-  private readonly outputSums: StableSum[];
   private readonly voices: VoiceContext;
   private readonly sequences: Sequence[] = [];
   private interval: ReturnType<typeof setInterval> | undefined;
@@ -73,10 +70,16 @@ export class ModuleCtx {
     this.wet.gain.value = 0;
     this.dry.connect(options.master);
     this.wet.connect(options.reverb);
-    this.outputSums = [
-      new StableSum(this.ctx, this.dry),
-      new StableSum(this.ctx, this.wet),
-    ];
+    // QUESTION(Q15): These four-layer output connections are immutable after construction.
+    const pairs = (destination: GainNode) =>
+      Array.from({ length: 2 }, () => {
+        const sum = this.pool.track(this.ctx.createGain());
+        sum.connect(destination);
+        return sum;
+      });
+    const dryPairs = pairs(this.dry),
+      wetPairs = pairs(this.wet);
+    let layerIndex = 0;
     const layer = (name: Layer) => {
       const dry = this.pool.track(this.ctx.createGain()),
         wet = this.pool.track(this.ctx.createGain());
@@ -84,8 +87,9 @@ export class ModuleCtx {
         options.mix?.[name] ?? clamp(1 + (options.bias.mix[name] ?? 0), 0, 1.5);
       dry.gain.value = value;
       wet.gain.value = value;
-      this.outputSums[0]!.add(dry);
-      this.outputSums[1]!.add(wet);
+      const pair = Math.floor(layerIndex++ / 2);
+      dry.connect(dryPairs[pair]!);
+      wet.connect(wetPairs[pair]!);
       return { dry, wet };
     };
     this.layers = {
@@ -93,16 +97,6 @@ export class ModuleCtx {
       harm: layer('harm'),
       mel: layer('mel'),
       bass: layer('bass'),
-    };
-    const sums = (name: Layer) => ({
-      dry: new StableSum(this.ctx, this.layers[name].dry),
-      wet: new StableSum(this.ctx, this.layers[name].wet),
-    });
-    this.sums = {
-      amb: sums('amb'),
-      harm: sums('harm'),
-      mel: sums('mel'),
-      bass: sums('bass'),
     };
     this.voices = {
       ctx: this.ctx,
@@ -120,12 +114,12 @@ export class ModuleCtx {
   pick = <T>(values: readonly T[]): T => pick(this.rand, values);
   quality = (): Quality => this.options.quality();
   out = (node: AudioNode, wet: number, layer: Layer): void => {
-    this.pool.releaseWith(node, this.sums[layer].dry.add(node));
+    node.connect(this.layers[layer].dry);
     if (wet > 0) {
       const send = this.pool.track(this.ctx.createGain());
       send.gain.value = wet;
       node.connect(send);
-      this.pool.releaseWith(send, this.sums[layer].wet.add(send));
+      send.connect(this.layers[layer].wet);
     }
   };
   noise = (
@@ -198,7 +192,6 @@ export class ModuleCtx {
     clearInterval(this.interval);
     clearTimeout(this.cleanup);
     this.interval = undefined;
-    for (const sum of this.outputSums) sum.dispose();
     this.pool.dispose();
   }
   debug(): { oscillators: number; intervals: number } {
