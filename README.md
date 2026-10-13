@@ -51,7 +51,7 @@ npm run build:single
 
 原交接 README 按原字节保存在 `docs/HANDOFF.md`。实现状态看 `docs/TASKS.md`，差异及取舍看 `docs/QUESTIONS.md`，测试证据看 `docs/CHANGELOG.md`。交给 Claude 的材料说明见 `docs/REVIEW.md`。
 
-**已收到「两版几乎没有差异」的用户总体试听反馈。** 七个声景的逐项覆盖尚未确认，T8 人耳项暂未勾选，实际记录见 `docs/AUDIO_REVIEW.md`。手机锁屏外观、真实来电和物理触感未做实体设备观察，浏览器接口与触摸模拟已有测试。
+**T1–T8 验收清单已全部勾选。** 用户确认七个声景全部听过、两版没区别，人耳验收记录见 `docs/AUDIO_REVIEW.md`；90 项单元／契约测试与 76 项浏览器测试通过。设计取舍仍待独立复核，尤其是 Q14 的 CSS 体积口径。手机锁屏外观、真实来电和物理触感未做实体设备观察，浏览器接口与触摸模拟已有测试。
 
 ## 致谢
 
