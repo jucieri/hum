@@ -1,0 +1,41 @@
+/* Keep the shared brand and reduced-motion splash identical to the static SVG. */
+.splash:not([hidden]) .orb g > circle,
+.splash:not([hidden]) .orb svg > circle:last-child {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splash-ripple calc(var(--t-sheet) * 4) var(--ease) infinite
+    backwards;
+}
+.splash .orb g > circle:nth-child(2) {
+  animation-delay: var(--t-sheet);
+}
+.splash .orb g > circle:nth-child(3) {
+  animation-delay: calc(var(--t-sheet) * 2);
+}
+.splash:not([hidden]) .orb svg > circle:last-child {
+  animation-name: splash-drop;
+}
+@keyframes splash-ripple {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@keyframes splash-drop {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.8;
+  }
+}

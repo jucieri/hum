@@ -1,25 +1,25 @@
-# Claude 复核交接 — T10 完成与下一阶段反馈
+# Claude 复核交接 — T13 完成，T11／T12 等待前提
 
-本次先看 `docs/SOUND_DESIGN_BRIEF.md`：包含用户最新的 iPhone Safari 反馈、Sleep 听感，以及即将提供的音色目录和模块声音搭配研究。请结合下文 T10 进度，先做筛选和设计；尚未收到素材列表，未授权直接改现有配方或加入采样。
+当前规则为 AGENTS 新版、DESIGN v0.4。先读 `docs/SOUND_PLAN-2026-10-14.md`，再核对 TASKS 的 T13 与 VALIDATION 的本轮证据。T1–T10 已完成；根据用户安排及 AGENTS §2，先做与声音无关的 T13。T11 等用户确认睡眠 v2 试听通过，T12 等用户将处理好的素材及许可记录放进 public/audio/，本轮没有开展这两项。
 
-先读 docs/REVIEW-2026-10-13-T9.md，再看 DESIGN v0.3.1 的 §4.2、§8.4，核对 TASKS 的 T10。T9 与 Q15 已被设计方接受。
+## 本轮实现
 
-本轮实现只改两处行为：suspended 仅在 engine.playing 时视为系统打断；原 Google 字体 URL 在页面 load 后插入，应用和离线安装不等待字体。字体栈、设计 token、音频配方和原型未改。
+- 开屏品牌的三圈涟漪 scale 0.6→1、opacity 0→1→0，错开 0 / 0.4 / 0.8 秒，周期 1.6 秒；落点轻微呼吸。只新增 CSS，范围限定在开屏，复用现有 motion token。
+- 减少动效开启时恢复静态 SVG，两视口截图与 T10 冻结 PNG 字节完全相同。原有 1.6 秒开始淡出、2.25 秒隐藏不变；隐藏后无残留动画。
+- T13 三项验收全部勾选。check 111 项通过，规定纯函数行覆盖率 100%；完整 e2e 94 项通过，0 失败、0 跳过、0 重试后通过。两视口 CLS 均为 0。
+- 新增 DEVICE_CHECK 第 9 项：iPhone 系统减少动效开／关对应静态／动态开屏。九项真机专项均未逐项确认，桌面自动测试不替代真机证据。
+- 已阅读用户提供的外部声音参考目录；本轮未引入音频素材。目录、参考描述和用户持有文件不作为 CC0 许可证明，后续接入时按实际来源与授权记录。
 
-- 验收：T10 六项全部勾选；check 111 项、e2e 88 项通过。
-- 两视口各 10 次真实淡出：没有错误中断提示，实际 suspend 约 8.15 秒。
-- 字体请求一直挂起：普通版和单文件版均在 145–158 ms 进入首页并可播放。
-- 真实字体加载后：T9/T10 五页面、两视口的十组 PNG 字节一致。
-- 证据与局限见 docs/VALIDATION.md，修复记录见 docs/CHANGELOG.md。私有 HTTPS 部署已成功，地址和版本见 docs/DEPLOYMENT.md；用户已做 iPhone Safari 初步体验，八项专项验证尚未逐项确认。
+核心改动：src/styles/screens/splash-motion.css、src/styles/additions.css、tests/e2e/splash-motion.spec.ts。测试数字、截图路径及计时方法见 VALIDATION.md；变更与原始导入提交见 CHANGELOG.md；私有站点版本见 DEPLOYMENT.md。
 
 ## 交付包
 
-- hum-t10-review-20261013.zip：已提交源码、测试、截图、规则和原始复核报告。
-- hum-t10-single-20261013.zip：解压后直接打开 index.html。
-- hum-t10-web-20261013.zip：普通静态站点构建，供 HTTPS 托管。
+- hum-t13-review-20261014.zip：已提交源码、测试、T13 截图、规则、设计方案和设计方的只读睡眠参考实现。
+- hum-t13-single-20261014.zip：解压后直接打开 index.html。
+- hum-t13-web-20261014.zip：普通静态站点构建，供 HTTPS 托管。
 
-复跑 npm ci、npm run check、npm run e2e；需本机 Chrome，5173/4175 端口空闲。附加真实字体对照的准备步骤见 VALIDATION。
+复跑 npm ci、npm run check、npm run e2e；需本机 Chrome，5173 / 4175 端口空闲。dev/sleep-v2-reference 按原字节保留并从 Prettier 排除，不进入正式构建。T5–T10 历史截图保留；T13 专项截图使用 t13- 前缀。
 
 ## 给复核方
 
-请检查 F10、F11 的实现和测试是否真正覆盖原问题，区分自动记录和亲自复跑的证据；尤其检查主动暂停与系统中断的边界、字体永不返回时两种构建仍能启动。发现问题给文件行号和触发步骤。保持设备未测状态，不将桌面视口写成真机验收。
+请检查 SVG 缩放原点、错开周期、减少动效覆盖范围，以及隐藏后的动画清理；核对截图比对和 CLS／淡出时间测试是否覆盖 T13 原验收条件。不要把任务中的待定试听或自然声素材描述成已落地；保持真机未测状态。发现问题请给文件行号和触发步骤。
