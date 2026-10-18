@@ -6,6 +6,28 @@ import { defaultBias } from '../../../src/audio/bias';
 import type { ModuleId } from '../../../src/content/types';
 import { waveCorrelation } from '../helpers/wave-correlation';
 import { analyse } from '../helpers/audio-metrics';
+import { noiseBuffer } from '../../../src/audio/buffers';
+
+async function sixSecondLoop() {
+  const context = new OfflineAudioContext(2, 24000 * 150, 24000);
+  const noise = noiseBuffer(context, 'brown');
+  const buffer = context.createBuffer(2, 24000 * 6, 24000);
+  for (let channel = 0; channel < 2; channel++)
+    buffer.copyToChannel(
+      noise.getChannelData(channel).subarray(0, buffer.length),
+      channel,
+    );
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(context.destination);
+  source.start();
+  const output = await context.startRendering();
+  source.disconnect();
+  return [0, 1].map((channel) =>
+    waveCorrelation(output.getChannelData(channel).subarray(40 * 24000), 24000),
+  );
+}
 
 async function noiseOnly(id: ModuleId, stall: boolean, disableLfo = false) {
   const context = new OfflineAudioContext(2, 24000 * 150, 24000);
@@ -97,7 +119,7 @@ async function boundedBed() {
   return { before: rms(0, 3), during: rms(5, 9), after: rms(13, 16) };
 }
 
-export const noiseTests = { noiseOnly, boundedBed, analyse };
+export const noiseTests = { noiseOnly, boundedBed, sixSecondLoop, analyse };
 declare global {
   interface Window {
     noiseTests: typeof noiseTests;

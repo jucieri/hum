@@ -2,7 +2,7 @@ import { fft } from './metric-fft';
 
 // Linear (zero-padded) autocorrelation at every sample lag, with overlap-specific
 // Pearson normalization. No downsampling or coarse lag grid is used.
-// QUESTION(Q16): Keep per-channel overlap normalization until the design fixes its measurement convention.
+// Q16 ruling: per-channel overlap normalization is the approved convention.
 export function waveCorrelation(data: Float32Array, sampleRate: number) {
   let size = 1;
   while (size < data.length * 2) size *= 2;
