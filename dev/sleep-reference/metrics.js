@@ -38,11 +38,19 @@
   }
   const kw = (x, sr) => biquad(biquad(x, 'hs', 1500, sr, 0.707, 4), 'hp', 38, sr, 0.5);
 
+  /* Real recordings for v10 (sea and wind); decoded once and shared by every render. window.__real = false skips them. */
+  window.loadRec = async () => {
+    if (window.__rec) return window.__rec;
+    const dec = new OfflineAudioContext(2, 1, 44100), get = async (u) => dec.decodeAudioData(await (await fetch(u)).arrayBuffer());
+    window.__rec = { waves: await get('rec/waves.mp3'), wind: await get('rec/wind.mp3') };
+    return window.__rec;
+  };
   async function render(which, seed, ageOffset, seconds, sr = 24000, trim = 1) {
     const ctx = new OfflineAudioContext(2, Math.round(seconds * sr), sr);
     const G = HumSleep.createGraph(ctx);
+    if (window.__real !== false) G.rec = await window.loadRec();
     G.master.gain.value = 1.6; // volume 80 %
-    const M = HumSleep.makeModule(G, which, seed, { ageOffset, trim });
+    const M = HumSleep.makeModule(G, which, seed, { ageOffset, trim, noBells: window.__noBells, parts: window.__parts || undefined, real: window.__real });
     M.fadeIn(0.3);
     M.pump(seconds + 2);
     const log = [];
@@ -71,6 +79,33 @@
     /* 3 s short-term loudness range (p10–p95), as in EBU LRA but without gating. */
     const st3 = []; for (let i = 10; i + 3 <= st.length; i++) st3.push(10 * Math.log10((Math.pow(10, st[i] / 10) + Math.pow(10, st[i + 1] / 10) + Math.pow(10, st[i + 2] / 10)) / 3));
     const sorted = [...st3].sort((a, b) => a - b), q = (p) => sorted[Math.floor(p * (sorted.length - 1))];
+    /* Fast swells: 100 ms K-weighted envelope minus its 30 s moving average; energy of 2–14 s periods (0.07–0.5 Hz)
+       and the most prominent periodicity between 2 and 8 s (the shipped pad beats at ~4.5 s). */
+    const hop = sr / 10, env = [];
+    for (let i = 8 * sr; i + hop <= n; i += hop) { let m = 0; for (let j = i; j < i + hop; j++) m += kL[j] * kL[j] + kR[j] * kR[j]; env.push(10 * Math.log10(m / hop + 1e-12)); }
+    const half = 150, res = [];
+    for (let i = half; i < env.length - half; i++) { let a = 0; for (let j = i - half; j < i + half; j++) a += env[j]; res.push(env[i] - a / (2 * half)); }
+    let swellDb = 0, period = 0, periodR = 0, periodProm = 0;
+    if (res.length > 200) {
+      const mu = res.reduce((x, v) => x + v, 0) / res.length;
+      let P = 1; while (P < res.length) P <<= 1;
+      const re = new Float64Array(P), im = new Float64Array(P);
+      res.forEach((v, i) => { re[i] = v - mu; });
+      fft(re, im);
+      let pw = 0; for (let k = 1; k < P / 2; k++) { const f = (k * 10) / P; if (f >= 0.07 && f <= 0.5) pw += 2 * (re[k] * re[k] + im[k] * im[k]); }
+      swellDb = Math.sqrt(pw) / res.length;
+      /* Periodicity = a real autocorrelation peak between 2 and 8 s, not just slow drift:
+         the lag must be a local maximum, and its prominence is measured against the lowest value between lag/2 and lag
+         (a periodic dropout every P seconds gives a trough near P/2 and a peak at P). */
+      const c0 = res.reduce((x, v) => x + (v - mu) * (v - mu), 0), r = [];
+      for (let lag = 0; lag <= 81; lag++) { let c = 0; for (let i = 0; i + lag < res.length; i++) c += (res[i] - mu) * (res[i + lag] - mu); r.push(c / c0); }
+      for (let lag = 20; lag <= 80; lag++) {
+        if (!(r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1])) continue;
+        let dip = Infinity; for (let l = Math.ceil(lag / 2); l <= lag; l++) dip = Math.min(dip, r[l]);
+        const prom = r[lag] - dip;
+        if (prom > periodProm) { periodProm = prom; periodR = r[lag]; period = lag / 10; }
+      }
+    }
     /* Spectral shape per 5 s window: chroma (80–1000 Hz) and 24 log bands (40 Hz–10 kHz). */
     const N = 8192, win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
     const W = 5 * sr, windows = Math.floor(n / W), chroma = [], bands = [];
@@ -106,6 +141,7 @@
       lufs: +integ.toFixed(2), maxJump1s: +maxJump.toFixed(2), jumpAt, lra: +(q(0.95) - q(0.1)).toFixed(2),
       chromaSim30: +mean(sim30).toFixed(3), spectralChange30dB: +mean(spec30).toFixed(2), chromaStates: states.length,
       notesPerMin: +((notes / (n / sr)) * 60).toFixed(1),
+      swell2to14sDb: +swellDb.toFixed(2), periodS: period, periodR: +periodR.toFixed(2), periodProm: +periodProm.toFixed(2),
     };
   }
 

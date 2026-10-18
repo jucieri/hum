@@ -1,0 +1,360 @@
+<title>Sleep 试听对比</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&display=swap">
+<style>
+/* Layout: one phone-width column — stage visual, version pair, start point, transport, blind-vote log, method notes.
+   Single dark look, matching hum (hairline white on black). */
+:root{
+  --bg:#000;--surface:#0c0c0d;--raised:#171719;--raised-2:#232326;
+  --line:rgba(255,255,255,.13);--line-2:rgba(255,255,255,.3);
+  --fg:#f3f3f1;--muted:#8e8e93;--faint:#4d4d52;
+  --f-ui:"Figtree","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px;border-radius:12px}
+[hidden]{display:none!important}
+.wrap{max-width:520px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:flex;flex-direction:column;gap:26px}
+.en{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:30px;font-weight:500;letter-spacing:-.02em;margin:6px 0 0;line-height:1.15}
+header p{margin:8px 0 0;color:var(--muted);max-width:36ch}
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px}
+.seg button{padding:7px 16px;border-radius:999px;font-size:14px;color:var(--muted);transition:background .25s,color .25s}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.stage{position:relative;aspect-ratio:1.35;max-width:100%;border:1px solid var(--line);border-radius:26px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,rgba(255,255,255,.06),transparent 60%),var(--surface)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage-info{position:absolute;left:16px;right:16px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage-info b{display:block;color:var(--fg);font-family:var(--f-ui);font-size:17px;font-weight:500}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ver{min-width:0;text-align:left;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--surface);display:flex;flex-direction:column;gap:6px;transition:border-color .25s,background .25s}
+.ver[aria-pressed="true"]{border-color:var(--fg);background:var(--raised)}
+.ver .tag{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.ver b{font-size:20px;font-weight:500}
+.ver small{color:var(--muted);font-size:13px;line-height:1.4}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.label{font-size:14px;color:var(--muted);white-space:nowrap}
+.transport{display:flex;align-items:center;gap:12px}
+.round{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--raised-2);flex:none;transition:transform .15s}
+.round:active{transform:scale(.94)}
+.round.light{background:var(--fg);color:var(--bg);width:64px;height:64px}
+.pill{border:1px solid var(--line-2);border-radius:999px;padding:9px 16px;font-size:14px}
+.pill:hover{border-color:var(--fg)}
+.vol{display:flex;align-items:center;gap:10px;flex:1;min-width:150px}
+.vol input{flex:1;accent-color:var(--fg)}
+.vote{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vote .pill{padding:11px 6px;text-align:center}
+.log{display:flex;flex-direction:column;font-size:14px}
+.log div{display:flex;justify-content:space-between;gap:10px;padding-block:9px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.log div span:last-child{color:var(--muted);font-family:var(--f-mono);font-size:12px;text-align:right}
+.card{border:1px solid var(--line);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:17px;font-weight:500;margin:0}
+.card ol,.card ul{margin:0;padding-left:20px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.card li b{color:var(--fg);font-weight:500}
+.metrics{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.metrics th,.metrics td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.metrics th:first-child,.metrics td:first-child{text-align:left;white-space:normal;min-width:3.6em}
+.metrics thead th{color:var(--muted);font-weight:400;font-size:12px}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-10px);opacity:0;transition:opacity .3s,transform .3s var(--ease);background:var(--raised-2);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-size:14px;z-index:9;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+
+<main class="wrap">
+  <header>
+    <div class="en">hum · Sleep A/B</div>
+    <h1>睡眠声景试听对比</h1>
+    <p>v10 已定，开场旋律用「星光」。这一页只比较底下的海浪和风：A 是原来合成的，B 换成了真实录音。其他声部两边完全一样，同一个编号下连每个音都一样；两版的音量对齐过。</p>
+  </header>
+
+  <div class="row">
+    <div class="seg" role="group" aria-label="试听方式">
+      <button type="button" id="mOpen" aria-pressed="true">对照</button>
+      <button type="button" id="mBlind" aria-pressed="false">盲听</button>
+    </div>
+    <span class="en" id="seedLabel">#0427</span>
+  </div>
+
+  <div class="stage" aria-hidden="true">
+    <canvas id="cv"></canvas>
+    <div class="stage-info">
+      <div><span id="infoWhich">未开始</span><b id="infoStage">点播放开始</b></div>
+      <div style="text-align:right"><span id="infoChord">—</span><b id="infoTime">00:00</b></div>
+    </div>
+  </div>
+
+  <div class="pair" role="group" aria-label="选择版本">
+    <button type="button" class="ver" id="vA" aria-pressed="true">
+      <span class="tag" id="tA">A</span><b id="nA">v10 · 合成</b><small id="dA">海浪、风和底噪都是合成的</small>
+    </button>
+    <button type="button" class="ver" id="vB" aria-pressed="false">
+      <span class="tag" id="tB">B</span><b id="nB">v10 · 真实录音</b><small id="dB">真实的海浪和风声录音</small>
+    </button>
+  </div>
+
+  <div class="row">
+    <span class="label">从哪里开始听</span>
+    <div class="seg" role="group" aria-label="起点">
+      <button type="button" data-start="0" aria-pressed="true">开头</button>
+      <button type="button" data-start="1140" aria-pressed="false">19 分</button>
+      <button type="button" data-start="1500" aria-pressed="false">25 分</button>
+      <button type="button" data-start="2340" aria-pressed="false">39 分</button>
+      <button type="button" data-start="2700" aria-pressed="false">45 分</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="transport">
+      <button type="button" class="round light" id="play" aria-label="播放"></button>
+      <button type="button" class="pill" id="reseed">换一个编号</button>
+    </div>
+    <label class="vol"><span class="label">音量</span><input type="range" id="vol" min="0" max="100" value="70" aria-label="音量"></label>
+  </div>
+
+  <section class="card" id="voteCard" hidden>
+    <h2>这一轮你更喜欢哪个？</h2>
+    <p class="note">各听 2 分钟以上、来回切换几次再选。选完会揭晓 X、Y 分别是哪一版，然后自动换一个编号开始下一轮。</p>
+    <div class="vote">
+      <button type="button" class="pill" data-vote="X">X</button>
+      <button type="button" class="pill" data-vote="same">差不多</button>
+      <button type="button" class="pill" data-vote="Y">Y</button>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="card">
+    <h2>怎么听</h2>
+    <ol>
+      <li><b>戴耳机，音量调到平时睡觉的大小。</b>手机外放听不出海浪的细节。</li>
+      <li><b>从开头听 3–5 分钟，来回切换。</b>旋律、铺底和高音两边完全一样，只听底下的海浪和风：真实的海浪有一阵一阵拍岸的起伏，铺底会跟着真实的浪一起涌、一起退。</li>
+      <li><b>点「25 分」「45 分」各听一会儿。</b>20 分钟后风声退掉，底下是更远、更暗的一层海浪；40 分钟后是很轻的空气声。</li>
+      <li><b>最后用「盲听」做 3 轮。</b>不看名字只凭耳朵选。</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>换成了什么</h2>
+    <ul>
+      <li><b>海浪：</b>真实的海边录音，同时放两段错开的，像更长的一片海滩；压掉 1.2 kHz 以上偏刺的部分（越到后半夜越暗），再轻轻压一下动态，让单个大浪不会突然冒出来。铺底跟着这段录音里真实的浪起伏，晚约 2 秒。</li>
+      <li><b>风：</b>真实的风声录音，用的是完整版录音的前 160 秒，每次随机取 10–20 秒的一段交叉衔接，不会听出循环；去掉了低频的轰隆声，前 20 分钟有。录音本身就有阵风，所以额外加的阵风减半。</li>
+      <li><b>底噪：</b>前 40 分钟换成更远、更暗的海浪（同一段海浪录音只留 450 Hz 以下），40 分钟以后换成很轻的空气声（同一段风声录音）。</li>
+      <li><b>和合成的区别：</b>真实海浪的起伏大得多，每秒响度最多变化约 5 dB（合成的约 1.5 dB）；这段录音本身大约每 2 秒有一次小浪拍岸。如果觉得太活跃，可以换一段更平缓的录音。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>录音来源和授权</h2>
+    <ul>
+      <li><b>海浪：</b>Luftrum 录制（Freesound 第 48412 号），CC BY 授权，App 里需要署名；循环剪辑来自开源应用 Blanket（Porrumentzio 剪辑）。</li>
+      <li><b>风：</b>felix.blume 录制（Freesound 第 217506 号），CC0 授权，不需要署名。用的是完整版录音的前 160 秒；它和 Blanket 里登记过授权的那段比对过，是同一段录音。</li>
+      <li>两条的来源和授权都能在 Blanket 项目的 SOUNDS_LICENSING.md 里查到。没有用参考应用的任何素材。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>离线渲染指标</h2>
+    <p class="note">编号 #0427、深夜参数、开头 4 分钟。两版整体响度一样（10 个编号平均 −19.25 和 −19.21 LUFS）。每格箭头左边是合成，右边是真实录音。</p>
+    <div class="scroll">
+      <table class="metrics">
+        <thead><tr><th>指标</th><th>合成 → 录音</th></tr></thead>
+        <tbody>
+          <tr><td>海浪单独的响度</td><td>−20.9 → −20.7 LUFS</td></tr>
+          <tr><td>海浪每秒最大变化</td><td>1.5 → 5.2 dB</td></tr>
+          <tr><td>整体每秒最大变化</td><td>1.8 → 3.7 dB</td></tr>
+          <tr><td>中音比海浪</td><td>−5.4 → −5.3 dB</td></tr>
+          <tr><td>铺底跟着海浪</td><td>0.93 → 0.79</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">海浪单独的响度在同一个音量设置下测。铺底跟着海浪：两者每秒响度起伏的相关度（隔 1–2 秒），1 是完全同步；真实海浪的起伏更不规律，所以略低。</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const TRIM_SYN = 0.925;  /* v10 synthetic beds: first 4 min, mean of 10 seeds, −19.25 LUFS (v8 −19.24) */
+  const TRIM_REAL = 0.91;  /* v10 with recordings: first 4 min, mean of 10 seeds, −19.21 LUFS */
+  const PLAY = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.3" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.3" fill="currentColor"/></svg>';
+  const STAGE_HINT = { 1: '前 20 分钟', 2: '20–40 分钟', 3: '40 分钟以后' };
+  const STAGE_NAME = { 1: '入睡准备', 2: '慢慢沉下', 3: '平稳维持' };
+  let ctx = null, G = null, mods = null, sel = null, which = 'current', blind = false, mapX = 'current';
+  let seed = 427, startAge = 0, startedAt = 0, playing = false, vol = 0.7, raf = 0, toastT = 0, motif = 0;
+  const log = [];
+  const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); };
+  const pad4 = (n) => String(n).padStart(4, '0');
+  const mmss = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const nameOf = (w) => (w === 'current' ? 'v10 合成' : 'v10 真实录音');
+  /* The recordings load while the page opens (decoded once, shared by every round). */
+  let rec = null, recDone = false;
+  const recP = (async () => {
+    try {
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, dec = new OAC(2, 1, 44100);
+      const get = async (u) => { const b = await (await fetch(u)).arrayBuffer(); return new Promise((res, rej) => { const p = dec.decodeAudioData(b, res, rej); if (p && p.then) p.then(res, rej); }); };
+      rec = { waves: await get('rec/waves.mp3'), wind: await get('rec/wind.mp3') };
+    } catch (e) { rec = null; } finally { recDone = true; }
+  })();
+
+  function ensure() {
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { toast('这个浏览器不支持网页音频'); return false; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    ctx = new AC(); G = HumSleep.createGraph(ctx);
+    sel = { current: ctx.createGain(), candidate: ctx.createGain() };
+    for (const k in sel) { sel[k].gain.value = 0; sel[k].connect(G.master); }
+    return true;
+  }
+  /* Switch versions with exponential approaches (time constant sec/4): safe to call again mid-switch,
+     because the running value is held and a new target is set — no curve events to collide with. */
+  function setSel(w, sec = 1.2) {
+    which = w;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    for (const k of ['current', 'candidate']) {
+      const g = sel[k].gain;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+      g.setTargetAtTime(k === w ? 1 : 0, t, sec / 4);
+    }
+  }
+  function build() {
+    if (mods) for (const k in mods) mods[k].stop(0.6);
+    const events = { current: [], candidate: [] };
+    G.rec = rec;
+    if (!rec) toast('录音没有加载成功，B 暂时也是合成的');
+    mods = {
+      current: HumSleep.makeModule(G, 'candidate', seed, { ageOffset: startAge, output: sel.current, events: events.current, trim: TRIM_SYN, motif, real: false }),
+      candidate: HumSleep.makeModule(G, 'candidate', seed, { ageOffset: startAge, output: sel.candidate, events: events.candidate, trim: TRIM_REAL, motif }),
+    };
+    for (const k in mods) { mods[k].fadeIn(1.5); mods[k].run(); }
+    startedAt = ctx.currentTime;
+    setSel(which, 0.6);
+  }
+  function play() {
+    if (!ensure()) return;
+    if (ctx.state !== 'running') ctx.resume();
+    if (!mods) {
+      if (!recDone) { toast('正在加载海浪和风的录音…'); recP.then(() => { if (!mods) build(); out(); }); return; }
+      build();
+    }
+    out();
+  }
+  function out() {
+    const t = ctx.currentTime;
+    G.master.gain.cancelScheduledValues(t); G.master.gain.setValueAtTime(G.master.gain.value, t); G.master.gain.linearRampToValueAtTime(vol * 2, t + 1);
+    playing = true; render(); loop();
+  }
+  function pause() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    G.master.gain.cancelScheduledValues(t); G.master.gain.setValueAtTime(G.master.gain.value, t); G.master.gain.linearRampToValueAtTime(0, t + 0.4);
+    playing = false; render();
+    setTimeout(() => { if (!playing) ctx.suspend(); }, 550);
+  }
+  function restart() { if (!ctx) { render(); return; } if (!recDone) { recP.then(restart); return; } build(); if (!playing) play(); render(); }
+  function newRound() {
+    seed = 1 + Math.floor(Math.random() * 9999);
+    if (blind) { mapX = Math.random() < 0.5 ? 'current' : 'candidate'; which = mapX; }
+    restart();
+  }
+
+  /* ---------- view ---------- */
+  function render() {
+    $('#play').innerHTML = playing ? PAUSE : PLAY; $('#play').setAttribute('aria-label', playing ? '暂停' : '播放');
+    $('#seedLabel').textContent = '#' + pad4(seed);
+    $('#mOpen').setAttribute('aria-pressed', String(!blind)); $('#mBlind').setAttribute('aria-pressed', String(blind));
+    $('#voteCard').hidden = !blind;
+    const left = blind ? mapX : 'current', right = left === 'current' ? 'candidate' : 'current';
+    $('#tA').textContent = blind ? 'X' : 'A'; $('#tB').textContent = blind ? 'Y' : 'B';
+    $('#nA').textContent = blind ? '版本 X' : nameOf('current'); $('#nB').textContent = blind ? '版本 Y' : nameOf('candidate');
+    $('#dA').textContent = blind ? '不显示名字' : '海浪、风和底噪都是合成的'; $('#dB').textContent = blind ? '不显示名字' : '真实的海浪和风声录音';
+    $('#vA').setAttribute('aria-pressed', String(which === left)); $('#vB').setAttribute('aria-pressed', String(which === right));
+    document.querySelectorAll('[data-start]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.start === startAge)));
+    $('#log').innerHTML = log.map((r, i) => `<div><span>第 ${i + 1} 轮 · #${pad4(r.seed)}</span><span>${r.text}</span></div>`).join('');
+    info();
+  }
+  function info() {
+    const M = mods && mods[which];
+    const age = ctx && mods ? ctx.currentTime - startedAt + startAge : startAge;
+    $('#infoTime').textContent = mmss(age);
+    if (!M) { $('#infoWhich').textContent = '未开始'; $('#infoStage').textContent = '点播放开始'; $('#infoChord').textContent = '—'; return; }
+    $('#infoWhich').textContent = blind ? (which === mapX ? '正在听 X' : '正在听 Y') : '正在听 ' + nameOf(which);
+    if (blind) { $('#infoStage').textContent = '盲听中'; $('#infoChord').textContent = '—'; return; }
+    const st = age < 1200 ? 1 : age < 2400 ? 2 : 3;
+    $('#infoStage').textContent = STAGE_NAME[st];
+    $('#infoChord').textContent = `${M.state.chord || '只有底色'} · ${STAGE_HINT[st]}`;
+  }
+
+  /* ---------- visual: level ring + bell ripples, drawn only while playing ---------- */
+  const cv = $('#cv'), g2 = cv.getContext('2d'); let W = 0, H = 0, lvl = 0;
+  const td = new Float32Array(1024);
+  function size() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g2.setTransform(d, 0, 0, d, 0, 0); }
+  function loop() {
+    cancelAnimationFrame(raf);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const frame = (ms) => {
+      if (!playing) { raf = 0; return; }
+      G.analyser.getFloatTimeDomainData(td);
+      let s = 0; for (const v of td) s += v * v;
+      lvl += (Math.min(1, Math.sqrt(s / td.length) * 6) - lvl) * 0.08;
+      const t = (ms / 1000) * (reduce ? 0.3 : 1), cx = W / 2, cy = H * 0.42, R = Math.min(W, H) * 0.3;
+      g2.clearRect(0, 0, W, H);
+      for (let i = 1; i <= 6; i++) {
+        const r = R * (i / 6) * (1 + Math.sin(t * 0.35 - i * 0.6) * 0.04 * (1 + lvl * 4));
+        g2.strokeStyle = `rgba(243,243,241,${0.08 + 0.12 * (i / 6) + lvl * 0.25})`; g2.lineWidth = i === 6 ? 1.5 : 1;
+        g2.beginPath(); g2.arc(cx, cy, r, 0, Math.PI * 2); g2.stroke();
+      }
+      const ev = mods && mods[which] ? mods[which].events : [], now = ctx.currentTime;
+      for (const e of ev) {
+        const age = now - e.at; if (age < 0 || age > 4) continue;
+        g2.strokeStyle = `rgba(243,243,241,${(1 - age / 4) * 0.5})`; g2.lineWidth = 1;
+        g2.beginPath(); g2.arc(e.x * W, e.y * H * 0.85, 3 + age * 26, 0, Math.PI * 2); g2.stroke();
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(size).observe(cv); else addEventListener('resize', size);
+  size();
+
+  /* ---------- events ---------- */
+  $('#play').addEventListener('click', () => (playing ? pause() : play()));
+  $('#reseed').addEventListener('click', () => { newRound(); toast('换成 #' + pad4(seed)); });
+  $('#vA').addEventListener('click', () => { const w = blind ? mapX : 'current'; setSel(w); if (!playing) play(); render(); });
+  $('#vB').addEventListener('click', () => { const w = blind ? (mapX === 'current' ? 'candidate' : 'current') : 'candidate'; setSel(w); if (!playing) play(); render(); });
+  $('#mOpen').addEventListener('click', () => { blind = false; render(); });
+  $('#mBlind').addEventListener('click', () => {
+    if (blind) return;
+    blind = true; newRound();
+    toast('盲听开始：换了新编号，X 和 Y 已随机分配');
+  });
+  document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => {
+    startAge = +b.dataset.start; restart(); toast(startAge ? `从第 ${Math.round(startAge / 60)} 分钟的状态开始` : '从头开始');
+  }));
+  document.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.dataset.vote, y = mapX === 'current' ? 'candidate' : 'current';
+    const text = v === 'same' ? `差不多（X = ${nameOf(mapX)}）` : `选了 ${v} = ${nameOf(v === 'X' ? mapX : y)}`;
+    log.push({ seed, text }); toast(text); newRound(); render();
+  }));
+  $('#vol').addEventListener('input', (e) => {
+    vol = e.target.value / 100;
+    if (ctx && playing) { const t = ctx.currentTime; G.master.gain.cancelScheduledValues(t); G.master.gain.setValueAtTime(G.master.gain.value, t); G.master.gain.linearRampToValueAtTime(vol * 2, t + 0.15); }
+  });
+  setInterval(() => { if (playing) info(); }, 500);
+  render();
+})();
+</script>
