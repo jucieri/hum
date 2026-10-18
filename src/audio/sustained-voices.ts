@@ -6,6 +6,7 @@ import type {
 } from './types';
 import { lfo, panner, type VoiceContext } from './voice-context';
 import { mtof } from './theory';
+import { playSegments } from './segment-player';
 
 export function noise(
   v: VoiceContext,
@@ -24,21 +25,30 @@ export function noise(
     wet = 0.1,
     layer,
   } = o;
-  const source = v.pool.source(v.ctx.createBufferSource());
-  source.buffer = v.buffers[kind];
-  source.loop = true;
   const filter = v.pool.track(v.ctx.createBiquadFilter());
   filter.type = type;
   filter.frequency.value = freq;
   filter.Q.value = q;
   const gain = v.pool.track(v.ctx.createGain());
   gain.gain.value = level;
-  source.connect(filter);
   filter.connect(gain);
   v.out(gain, wet, layer);
   if (lfoRate) lfo(v, lfoRate, lfoDepth, filter.frequency);
   if (gainLfoRate) lfo(v, gainLfoRate, gainLfoDepth, gain.gain);
-  source.start();
+  playSegments({
+    context: v.ctx,
+    pool: v.pool,
+    buffer: v.buffers[kind],
+    destination: filter,
+    random: v.noiseRandom(),
+    schedule: v.schedule,
+    minimum: 6,
+    maximum: 10,
+    crossfade: 2,
+    wrapOffsets: true,
+    from: o.from,
+    until: o.until,
+  });
   return { f: filter, g: gain };
 }
 export function drone(

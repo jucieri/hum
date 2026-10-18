@@ -12,10 +12,11 @@ export function noiseBuffer(
   kind: NoiseKind,
   randomFactory = rng,
 ): AudioBuffer {
-  const len = ctx.sampleRate * 6,
+  const sampleRate = kind === 'white' ? ctx.sampleRate : 24000;
+  const len = sampleRate * 13,
     overlap = 4096;
-  const buffer = ctx.createBuffer(2, len, ctx.sampleRate);
-  const seed = { white: 1, pink: 2, brown: 3 }[kind];
+  const buffer = ctx.createBuffer(2, len, sampleRate);
+  const seed = { white: 11, pink: 12, brown: 13 }[kind];
   for (let channel = 0; channel < 2; channel++) {
     // QUESTION(Q9): Channel seeds are base + 100 and base + 200.
     const random = randomFactory(seed + (channel + 1) * 100);

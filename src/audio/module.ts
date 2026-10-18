@@ -46,6 +46,7 @@ export class ModuleCtx {
   readonly layers: Record<Layer, { dry: GainNode; wet: GainNode }>;
   private readonly voices: VoiceContext;
   private readonly sequences: Sequence[] = [];
+  private noiseIndex = 0;
   private interval: ReturnType<typeof setInterval> | undefined;
   private cleanup: ReturnType<typeof setTimeout> | undefined;
   private nextTick: number;
@@ -106,6 +107,8 @@ export class ModuleCtx {
       quality: options.quality,
       events: options.events,
       rand: this.rand,
+      noiseRandom: () => rng(this.seed + 90000 + this.noiseIndex++),
+      schedule: (step, duration) => this.seq(step, duration),
       r: this.r,
       out: this.out,
     };
@@ -125,8 +128,7 @@ export class ModuleCtx {
   noise = (
     kind: NoiseKind,
     o: NoiseOptions,
-  ): { f: BiquadFilterNode; g: GainNode } =>
-    this.pool.group(() => noise(this.voices, kind, o));
+  ): { f: BiquadFilterNode; g: GainNode } => noise(this.voices, kind, o);
   drone = (frequency: number, o: DroneOptions): OscillatorNode =>
     this.pool.group(() => drone(this.voices, frequency, o));
   pad = (

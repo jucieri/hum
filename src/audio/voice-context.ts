@@ -4,6 +4,7 @@ import type { NodePool } from './node-pool';
 import type { Phase } from './phase';
 import type { Random } from './rng';
 import type { Quality, Ripple } from './types';
+import type { Schedule } from './segment-player';
 export interface VoiceContext {
   ctx: BaseAudioContext;
   pool: NodePool;
@@ -12,6 +13,8 @@ export interface VoiceContext {
   quality: () => Quality;
   events: Ripple[];
   rand: Random;
+  noiseRandom: () => Random;
+  schedule: Schedule;
   r: (low: number, high: number) => number;
   out: (node: AudioNode, wet: number, layer: Layer) => void;
 }

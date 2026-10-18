@@ -47,6 +47,8 @@ export interface PadOptions {
   detune?: number;
 }
 export interface NoiseOptions {
+  from?: number;
+  until?: number;
   layer: Layer;
   level?: number;
   type?: BiquadFilterType;

@@ -13,6 +13,8 @@ test('ten real timer fades suspend without reporting a system interruption', asy
   page,
 }, info) => {
   test.setTimeout(160000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.route('https://fonts.googleapis.com/**', (route) =>
     route.fulfill({ contentType: 'text/css', body: '' }),
   );
@@ -61,11 +63,31 @@ test('ten real timer fades suspend without reporting a system interruption', asy
       () => window.humDebug.state().playback === 'fading',
     );
     await expect(page.locator('#toast')).toHaveText(ACTION_COPY.timerDone);
-    await page.waitForFunction(
-      () => window.fadeTest.suspendAt > 0,
-      {},
-      { timeout: 12000 },
-    );
+    await page
+      .waitForFunction(
+        () => window.fadeTest.suspendAt > 0,
+        {},
+        { timeout: 12000 },
+      )
+      .catch(async (error: unknown) => {
+        await info.attach('suspend-timeout', {
+          contentType: 'application/json',
+          body: JSON.stringify({
+            run,
+            errors,
+            state: await page.evaluate(() => ({
+              debug: window.humDebug.state(),
+              context: window.fadeTest.context?.state,
+              time: window.fadeTest.context?.currentTime,
+              fadeAt: window.fadeTest.fadeAt,
+              suspendAt: window.fadeTest.suspendAt,
+              now: performance.now(),
+              messages: window.toastHistory,
+            })),
+          }),
+        });
+        throw error;
+      });
     await page.waitForFunction(
       () => window.humDebug.state().playback === 'paused',
     );
