@@ -1,6 +1,6 @@
 # hum 声景
 
-原生 DOM + TypeScript 的实时合成声景应用。七个声景、定时与渐醒、五种场景、收藏、反馈和本地统计。所有声音都由 Web Audio 实时合成，没有音频文件或采样，也没有运行时依赖。
+原生 DOM + TypeScript 的实时合成声景应用。七个声景、定时与渐醒、五种场景、收藏、反馈和本地统计。乐器和旋律由 Web Audio 实时合成；恢复、放松和睡眠按需加载已登记许可的自然声，没有素材时自动合成。没有运行时依赖。
 
 ## 运行
 
@@ -15,7 +15,7 @@ npm run dev
 
 手机实测请用 HTTPS 部署地址。
 
-当前私有测试入口：[hum 声景](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site)。需要登录时使用拥有该站点的同一账号，按 `docs/DEVICE_CHECK.md` 完成九项真机记录。
+既有私有测试入口（本轮尚未更新睡眠 v10）：[hum 声景](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site)。需要登录时使用拥有该站点的同一账号，按 `docs/DEVICE_CHECK.md` 完成十项真机记录。
 
 ## 检查与构建
 
@@ -55,11 +55,11 @@ npm run build:single
 
 原交接 README 按原字节保存在 `docs/HANDOFF.md`。实现状态看 `docs/TASKS.md`，差异及取舍看 `docs/QUESTIONS.md`，测试证据看 `docs/CHANGELOG.md`。交给 Claude 的材料说明见 `docs/REVIEW.md`。
 
-设计方复核见 `docs/REVIEW-2026-10-13.md` 和 `docs/REVIEW-2026-10-13-T9.md`，当前规则为 DESIGN v0.4，新增方案见 `docs/SOUND_PLAN-2026-10-14.md`。T10 修复定时结束的中断误报和字体阻塞首屏；T13 新增开屏涟漪，开启减少动效时仍静止。最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
+设计方复核见 `docs/REVIEW-2026-10-13.md` 和 `docs/REVIEW-2026-10-13-T9.md`，当前规则为 DESIGN v0.6，新增方案见 `docs/SOUND_PLAN-2026-10-14.md`。T10 修复定时结束的中断误报和字体阻塞首屏；T13 新增开屏涟漪，开启减少动效时仍静止。最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
 
-Q1–Q15 已有设计裁定，均已落实。T11 等用户确认睡眠 v2 试听，T12 等用户将处理好的素材及许可记录放入 `public/audio/`，当前声音仍全部实时合成。睡眠参考试听入口为开发服务器的 `/dev/sleep-v2-reference/sleep-ab.html`，不会进入正式构建。
+T11、T12 已完成。T15 睡眠 v10 的代码及本地自动验收通过，中端手机性能和锁屏专项仍待实测；T14 沿用设计方的测量记录。睡眠参考试听入口是 `/dev/sleep-reference/sleep-ab.html`，正式应用从 `/` 进入。当前结果见 `docs/VALIDATION.md`。
 
-实体手机验证仍需按 `docs/DEVICE_CHECK.md` 的九项记录，不能用桌面测试替代；完成这些设备验证后再对外发布。私有 HTTPS 测试入口及发布进度见 `docs/DEPLOYMENT.md`。重看开屏时关闭原标签页，再从新标签页打开地址；同一标签页刷新会跳过已经看过的开屏。
+实体手机验证仍需按 `docs/DEVICE_CHECK.md` 的十项记录，不能用桌面测试替代；完成这些设备验证后再对外发布。私有 HTTPS 测试入口及发布进度见 `docs/DEPLOYMENT.md`。重看开屏时关闭原标签页，再从新标签页打开地址；同一标签页刷新会跳过已经看过的开屏。
 
 ## 本地接收复核文件
 
@@ -69,4 +69,4 @@ Q1–Q15 已有设计裁定，均已落实。T11 等用户确认睡眠 v2 试听
 
 ## 致谢
 
-界面风格受功能音乐 App 启发。品牌、图标、文案及声音使用本项目自己的实现；所有声音均为浏览器内实时合成。
+界面风格受功能音乐 App 启发。品牌、图标、文案及合成声音使用本项目自己的实现；自然录音的作者、来源和许可见「设置 → 关于 → 声音素材」及 `public/audio/LICENSES.md`。

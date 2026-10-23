@@ -54,6 +54,12 @@ test('credits expand inline, remain accessible and fit both viewports', async ({
   await page.keyboard.press('Enter');
   await expect(page.locator('.credit-lines')).toBeVisible();
   await expect(page.locator('.credit-lines')).toContainText('Joseph SARDIN');
+  await expect(page.locator('.credit-lines > p')).toHaveCount(4);
+  await expect(page.locator('.credit-lines')).toContainText('Luftrum');
+  await expect(page.locator('.credit-lines')).toContainText('felix.blume');
+  await expect(
+    page.getByRole('link', { name: '许可 · CC BY 4.0' }),
+  ).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
   await expect(page.locator('.credit-lines a').last()).toHaveAttribute(
     'href',
     'https://creativecommons.org/publicdomain/zero/1.0/',
@@ -71,6 +77,12 @@ test('credits expand inline, remain accessible and fit both viewports', async ({
   await summary.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: `tests/e2e/__screenshots__/t12-credits-${info.project.name}.png`,
+  });
+  await page
+    .locator('.credit-lines')
+    .evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await page.locator('.credit-lines').screenshot({
+    path: `tests/e2e/__screenshots__/t15-credits-${info.project.name}.png`,
   });
   await summary.focus();
   await page.keyboard.press('Enter');

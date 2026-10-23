@@ -1,3 +1,34 @@
+# 本地正式复核 — 2026-10-23
+
+已导入 `hum-changes-20261021.zip` 的 68 个文件并提交 `98cd6a3`；原 T12 工作先提交为 `48b011f`。以下是本机实际运行结果，区别于下方保留的设计方等效工具记录。
+
+## 环境和结果
+
+- Windows，Chrome 155.0.8059.85；Vite 5.4.10、TypeScript 5.6.3、Vitest 2.1.4、Playwright 1.48.2、axe 4.10.0、Prettier 3.3.3，均使用项目锁定依赖。没有 axe 空壳或替代解码器。
+- `npm run check`：18 个文件、127 项测试通过；规定纯函数行覆盖率 100%；类型与格式检查通过。导入包只有 sleep-stems.ts 的一处格式差异，已按固定版本整理。
+- 最终 `npm run e2e`：140 通过、34 跳过、0 失败、0 flaky，606.01 秒。34 项为 22 项桌面重复离线 DSP 和 T14 的 12 项（六个声景 × 两视口；一次性测量依设计方配置默认不运行）。没有把失败项改成跳过。
+- 普通构建和单文件构建通过；首屏 JS gzip 45.14 KB、CSS 5.05 KB；录音总计 8,166,158 字节。两个睡眠录音 SHA-256 与参考文件一致。prototype/hum.html SHA-256 仍为 b0a1b378ff17afbf5da563ea1234d6b8cba395dd9b62ca6f1f21143dd8ce8bce。
+- 页面、抽屉、七声景、素材署名的真实 axe 无 serious / critical；离线缓存、缺素材合成回退、1.5 秒加载窗口、单文件回退、连续切换和实时不断音测试通过。
+
+## 声音和定时
+
+- 睡眠 30 组结构检查、10 个编号三阶段指标、录音与合成两路确定性、分轨和整晚节点预算全部通过。原有六个声景的冻结轨迹通过，用户批准的恢复雨声 −2 dB 保留。
+- 恢复：合成 −24.41、实录 −24.47 LUFS；逐秒最大变化 2.74 / 3.05 dB。放松：−23.52 / −23.13 LUFS，3.97 / 3.83 dB。平稳噪声交叉最大偏差 0.05482 dB。
+- Q23：新增真实音频时钟测试发现旧音量斜坡起点被沿用。淡出前增益 1.6，旧实现专注第 4 秒约 0.387、睡眠第 10 秒约 0.567，应为 0.8。共用 ramp 在当前时刻锚定原值后修复，不改配方或设计时长。
+- 最终两视口实测：睡眠淡出中点 0.7983 / 0.7991，终点为 0；专注中点 0.7984 / 0.8000，终点为 0。AudioParam 目标时长分别为 20 / 8 秒，播放状态转为 paused。倒计时采用 DEV speed=60（10 分钟变为 10 秒），AudioContext 和淡出时间未加速。这不能代替手机锁屏测试。
+- 睡眠主线程：本机 mobile 视口 3.68%、desktop 视口 4.84%（各约 10 秒，CDP TaskDuration / Timestamp）。这是桌面 Chrome 数据，不声称中端手机已通过。
+
+## 许可和剩余事项
+
+- Q21 已关闭：2026-10-23 打开 [Freesound 48412 官方页](https://freesound.org/people/Luftrum/sounds/48412/)，页面标明 Attribution 4.0，并链接至 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。已同步 credits.ts、LICENSES.md、DESIGN S6；原参考文件保持原样。
+- 四条署名截图：`tests/e2e/__screenshots__/t15-credits-mobile.png`、`t15-credits-desktop.png`；睡眠播放器截图：`t15-player-mobile.png`、`t15-player-desktop.png`。
+- T12 完成；T15 代码和本地自动验收通过，尚缺中端实体手机性能数据，TASKS 对应框保留未勾。T14 沿用设计方一次性测量及表格，本次没有重新测量或改声音。
+- DEVICE_CHECK 第 10 项：在更新后的正式 HTTPS 版本播放睡眠，iPhone 锁屏 30 分钟并听是否断音，再测 10 分钟定时的 20 秒淡出。设备、系统、地址、日期和现象仍待用户填写。
+- 本轮未上传或更新线上站点。既有 HTTPS 地址的最后部署记录仍为 T13，不能用它代替这版睡眠 v10 的实测。
+- 完整本地报告位于 `output/e2e-final-20261023.json`，复核 ZIP 附 `evidence/e2e-final-20261023.json`；测试报告不进入 Git。
+
+---
+
 # T15 睡眠 v10、T14 铺底拍频、恢复雨声 −2 dB — 2026-10-21（设计方）
 
 测量环境同下面 T12 复测（Playwright 1.56 + 本地 Chromium、`mobile` 视口、bun 开发服务器；设计方环境装不了 npm 依赖）。依赖 vite 构建的测试（离线缓存、单文件、部署包）这里跑不了；axe 在这里装不上，用了一个只在设计方环境里的空壳，所以这里的「axe 无 serious / critical」**没有真正检查**。这些都要在用户电脑上 `npm run check`、`npm run e2e` 复跑。

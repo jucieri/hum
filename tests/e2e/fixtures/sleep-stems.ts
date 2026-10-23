@@ -129,8 +129,7 @@ async function budget(seed: number, quality: 'standard' | 'lite') {
         stop = node.stop.bind(node);
       spans[kind].push(span);
       node.start = (t = 0, offset?: number, duration?: number) => (
-        (span[0] = t),
-        start(t, offset, duration)
+        (span[0] = t), start(t, offset, duration)
       );
       node.stop = (t = 0) => ((span[1] = Math.min(span[1], t)), stop(t));
       return node;

@@ -162,7 +162,7 @@ Codex 在实现中遇到文档没写清楚的地方，按下面的格式追加�
 - 位置：src/content/credits.ts；public/audio/LICENSES.md；DESIGN S6。
 - 我的选择：「关于 → 声音素材」写「CC BY」，许可链接指向 Freesound 48412 的页面（页面上写着具体版本），不猜版本号。
 - 理由：Blanket 的授权清单只写了 CC BY；设计方环境打不开 Freesound，没法核对是 3.0 还是 4.0。指向来源页不会写错。
-- 状态：待项目方核对。上线前打开 https://freesound.org/people/Luftrum/sounds/48412/ ，把版本号补进 credits.ts 和 LICENSES.md，许可链接改成对应的 creativecommons.org 页面。
+- 状态：2026-10-23 已核实并关闭。官方来源页 https://freesound.org/people/Luftrum/sounds/48412/ 明确标注 Attribution 4.0，链接指向 https://creativecommons.org/licenses/by/4.0/ 。已把 CC BY 4.0 和许可链接补进 credits.ts、LICENSES.md；上面的选择保留为核实前的历史记录。
 
 ## Q22 睡眠 v10 两次离线渲染的采样差超过 1e-6
 
@@ -170,3 +170,11 @@ Codex 在实现中遇到文档没写清楚的地方，按下面的格式追加�
 - 我的选择：睡眠里截止频率固定的高通（输出 28 Hz、铺底 80 Hz、前景四条总线、录音床、大厅 120 Hz）改用 IIRFilterNode，系数照 Web Audio 规范的双二阶高通公式（Q 按 dB 算），频响和 BiquadFilterNode 相差 < 0.01 dB。跟着音高走的锯齿波高通（2.6 × 基频）仍用 BiquadFilterNode，单元测试照旧检查它们是 4 阶。参考实现 `dev/sleep-reference/` 不改。
 - 理由：编号 427 同参数渲染两次，参考实现 8 秒内差 1.8e-5，移植后的产品 8–60 秒差 1.5e-5～5.5e-5，超过 AGENTS §6 的 1e-6；事件轨迹完全相同。逐类旁路定位到低截止的 BiquadFilterNode 高通（只渲染星星时，只旁路 < 100 Hz 的高通，差就从 4.7e-6 降到 5.8e-7；旁路低通、其他类型都没用）；输出、铺底、总线、录音床的高通改成 IIR 后剩下的差在大厅 120 Hz 高通，一起改掉后：有录音 8 秒 8.9e-8、60 秒 1.8e-7，合成替身 8 秒 8.9e-8、60 秒 1.2e-7，编号 3333 有录音 60 秒 1.2e-7。原因是 Chrome 内部的事，这里没法再往下查；IIR 节点频响相同、计算是确定的，指标和参考实现的对照不受影响（VALIDATION）。还剩一个和计时有关的小差别：CPU 很忙时（另开 3 个满载进程），60 秒有录音的渲染 5 次里约 1 次差 6.1e-6（第 11 秒附近），8 秒从没出现；像是 Chrome 在主线程忙时晚一个渲染块结束某个滤波器的尾音。所以 `sleep.spec.ts` 照 AGENTS 用 8 秒、≤ 1e-6，另加一分钟的检查，阈值放到 1e-5（−100 dB，用来抓随机数或调度出错，那种错误会差到 1e-3 以上）。
 - 状态：设计方已裁定（2026-10-21）：采用。
+
+## Q23 定时淡出沿用旧音量曲线起点
+
+- 位置：src/audio/automation.ts；TASKS T15 定时淡出验收。
+- 复现：Windows Chrome 155.0.8059.85，10 分钟计时用 DEV 的 speed=60 加速，AudioContext 仍是真实时钟。专注淡出前增益 1.6，指定 8 秒淡出，第 4 秒实际 0.387；睡眠指定 20 秒，第 10 秒约 0.567，均应接近 0.8。
+- 我的选择：cancelAndHoldAtTime 后用 linearRampToValueAtTime 把未改变的当前值锚定到当前时间，再安排目标斜坡。保留所有既定淡出时长和声音参数；增加浏览器回归测试，读真实 AudioParam 的中点、终点及播放状态。
+- 理由：当上一条音量斜坡早已结束，实测后续斜坡仍可能从旧事件起点插值。显式锚定当前值后，手机尺寸和桌面尺寸的专注、睡眠四项测试全部通过；没有重接发声节点，也没有瞬时改变音量。
+- 状态：已按既定设计修复，专项测试及最终完整回归（140 项通过）均通过。

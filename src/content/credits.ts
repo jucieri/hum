@@ -26,9 +26,9 @@ export const CREDITS = [
     author: 'Luftrum',
     source: 'freesound.org',
     url: 'https://freesound.org/people/Luftrum/sounds/48412/',
-    // QUESTION(Q21): the CC BY version is shown on the Freesound page; confirm it before release.
-    license: 'CC BY',
-    licenseUrl: 'https://freesound.org/people/Luftrum/sounds/48412/',
+    // Verified against Freesound 48412 on 2026-10-23 (Q21).
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
   {
     title: '睡眠 · 风',

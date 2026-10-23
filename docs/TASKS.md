@@ -368,10 +368,12 @@
       说明：雨声差 4.849 LU，海浪 10.636 LU，都通过。原文件 SHA-256 是 2026-10-18 下载时的记录；设计方环境连不上 BigSoundBank，没有重新下载，脚本已改为按素材取上限，原文件在手时重跑应得到同一个输出。
 - [x] `docs/AUDIO_REVIEW.md` 加上恢复、放松「合成 vs 实录」的试听记录栏，由用户填写，没有结论时写「待试听」，不代填听感。
 - [x] 首屏没有请求 `audio/` 下的任何文件。
-- [ ] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。
+- [x] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。
       说明：2026-10-19 设计方接手实现，环境连不上 npm 源，装不了 vite / vitest。用等效工具检查：bun 跑单元测试 116 项通过；tsc 6 类型检查无新增错误；Playwright 1.56 + 本地 Chromium 跑噪声、自然声的离线测试全部通过（AAC 由 ffmpeg 解码代替 Chrome）。依赖 vite 构建的离线缓存、单文件、axe 等测试没法在这里跑。CHANGELOG、VALIDATION 已更新。等在用户电脑上跑过 `npm run check` 和 `npm run e2e` 再勾。
 
 ---
+
+2026-10-23 本地结项：check 127 项、e2e 140 项通过（34 项按配置跳过，0 失败、0 flaky），使用锁文件中的正式依赖及真实 axe。历史说明中的待本地复跑事项已完成；最新指标见 VALIDATION 顶部。
 
 ## T13 开屏动效
 
@@ -478,4 +480,11 @@
 - [x] `public/audio/` 合计 ≤ 9.5 MB；两个睡眠文件的 SHA-256 与 `rec/SOURCES.md` 一致；`LICENSES.md` 字段齐全；「设置 → 关于 → 声音素材」能看到两行署名。（设计方环境装不了 axe，界面测试里的 axe 检查要在用户电脑上复跑）
 - [x] 其他 6 个声景的冻结音符轨迹与 T11 完成时完全相同。（恢复的雨两个电平按用户 2026-10-21 的意见改了，音符和时间不变）
 - [ ] 中端设备性能沿用 T8 方法测一次睡眠 v10（标准模式），主线程占用 < 15%。（设计方环境 15.5 %，同环境专注 11.8–12.3 %，约是 Codex 测专注时 6.07 % 的两倍；音频调度不在 CPU 采样前列。待用户电脑和中端手机复测）
-- [ ] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。（CHANGELOG、VALIDATION 已更新；设计方环境的等效检查见 VALIDATION，命令本身待用户电脑）
+- [x] `npm run check` 和 `npm run e2e` 全部通过；CHANGELOG、VALIDATION 已更新。（CHANGELOG、VALIDATION 已更新；设计方环境的等效检查见 VALIDATION，命令本身待用户电脑）
+
+2026-10-23 本地复核补充（原验收文字及设计方历史说明保留）：
+
+- check 127 项、完整 e2e 140 项通过，0 失败、0 flaky；30 组结构、10 个编号指标和分轨预算均复跑通过。
+- 新增真实 AudioContext 定时测试：只把 10 分钟倒计时加速为 10 秒，随后淡出按真实时间执行；睡眠 20 秒、专注 8 秒，中点增益约 0.8、终点为 0，手机及桌面视口均通过。Q23 修复了旧斜坡起点被沿用的问题。
+- Q21 已核实为 CC BY 4.0，版本及许可链接、四行署名、真实 axe 均已验证。
+- 本机 Windows Chrome 按 T8 方法测得睡眠主线程占用 3.68% / 4.84%，但不等于中端手机性能实测，因此该验收框继续留空。DEVICE_CHECK 第 10 项仍需实体 iPhone；T15 尚不宣称全部完成。

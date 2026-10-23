@@ -51,7 +51,7 @@
 - 内容：海浪拍岸（Waves）
 - 作者：Luftrum；剪辑：Porrumentzio（开源应用 Blanket 收录版）
 - 来源页：[Freesound 48412](https://freesound.org/people/Luftrum/sounds/48412/)；授权登记见 [Blanket SOUNDS_LICENSING.md](https://github.com/rafaelmardojai/blanket/blob/775f2a767230a9681850d1b1e085be58656f1382/SOUNDS_LICENSING.md)（提交 775f2a767230a9681850d1b1e085be58656f1382）
-- 许可：CC BY，需要署名（「设置 → 关于 → 声音素材」）。版本以 Freesound 页面为准，上线前核对（Q21）。
+- 许可：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，需要署名（「设置 → 关于 → 声音素材」）。2026-10-23 已核实 Freesound 48412 来源页标注 Attribution 4.0，链接指向此许可（Q21 已关闭）。
 - 原文件：Blanket `data/resources/sounds/waves.ogg`，SHA-256 20e1aec7c7542f71645275871650881ea33bc92bd9816b243ea920bb1daa51a0
 - 处理：ffmpeg 6.1.1，`-c:a libmp3lame -b:a 160k -ar 44100`，不改电平、不剪（设计方处理，见 `dev/sleep-reference/rec/SOURCES.md`）。产品文件与 `dev/sleep-reference/rec/waves.mp3` 逐字节相同。
 - 编码：MP3 160 kbps，44.1 kHz 立体声，118.07 秒。
