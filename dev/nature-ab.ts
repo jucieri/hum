@@ -27,9 +27,7 @@ main.addEventListener('click', async (event) => {
     let buffer: AudioBuffer | undefined;
     if (recorded) {
       status.textContent = C.loading;
-      // QUESTION(Q18): The rejected sea candidate is only available in this local diagnostic page.
-      const url =
-        id === 'relax' ? '/assets-src/sea-a.m4a' : '/audio/rain-a.m4a';
+      const url = id === 'relax' ? '/audio/sea-a.m4a' : '/audio/rain-a.m4a';
       try {
         const response = await fetch(url);
         if (response.ok)

@@ -33,8 +33,8 @@ export const MODS: Soundscape[] = [
     en: 'Sleep',
     cat: ['sleep'],
     span: '整晚',
-    short: '棕噪声，20 分钟渐弱',
-    desc: '低沉的棕噪声和很少的音符。整体音量会在 20 分钟里慢慢降下去。',
+    short: '海浪和星光，整晚轮换',
+    desc: '开场一句清亮的小旋律，之后是海浪、风和跟着浪起伏的柔和铺底，几种声音轮流出现，越往后越稀。',
   },
   {
     id: 'recovery',

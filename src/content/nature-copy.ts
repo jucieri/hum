@@ -1,8 +1,7 @@
 export const NATURE_COPY = {
   title: '自然声对比',
   instructions: '固定编号 427、午后、音量 80 %。切换版本后从头播放。',
-  warning:
-    '海浪选段未达到验收门槛，实录仅用于本地诊断；产品仍用合成替身。试听结果由你填写。',
+  warning: '两版响度已对齐。试听结果由你填写。',
   stopped: '已停止',
   loading: '正在载入实录',
   playing: '正在播放：',

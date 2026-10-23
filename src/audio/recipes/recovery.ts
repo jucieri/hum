@@ -7,15 +7,16 @@ export function recovery(M: ModuleCtx, ph: Phase, bias: Bias): void {
   const root = M.pick([52, 50, 54, 49]),
     beat = 60 / (M.bpm = Math.round(56 * ph.tempo));
   M.key = KEYS[root % 12] + AUDIO_META.recovery;
+  // The rain, 2 dB under the T3 level (user, 2026-10-21); the mix 「环境」 slider can raise it.
   M.noise('white', {
     layer: 'amb',
-    level: 0.022,
+    level: 0.0175,
     type: 'bandpass',
     freq: 4200,
     q: 0.35,
     wet: 0.25,
     gainLfoRate: 0.13,
-    gainLfoDepth: 0.006,
+    gainLfoDepth: 0.0048,
   });
   M.noise('pink', { layer: 'amb', level: 0.03, freq: 500, wet: 0 });
   M.seq(

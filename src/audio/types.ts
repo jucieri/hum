@@ -19,6 +19,12 @@ export interface StartOptions {
   crossfade?: number;
   bias?: Bias;
   mix?: Partial<Record<Layer, number>>;
+  /** DEV only: start this many seconds into the session (`?age=`, DESIGN §8.11). */
+  age?: number;
+  /** Tests: collect the recipe's event trace. */
+  trace?: Record<string, unknown>[];
+  /** Tests: only these parts sound. */
+  parts?: readonly string[];
 }
 export interface VoiceOptions {
   layer: Layer;
@@ -73,4 +79,9 @@ export interface BoingOptions {
   level?: number;
   dur?: number;
   wet?: number;
+}
+/** Sleep v10: the decoded sea and wind recordings (DESIGN §8.12). */
+export interface SleepRecordings {
+  sea: AudioBuffer;
+  wind: AudioBuffer;
 }

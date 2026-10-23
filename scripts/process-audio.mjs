@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
 const candidates = process.argv.includes('--candidate');
-// QUESTION(Q18): Rejected windows may only be exported to the ignored diagnostic directory.
+// Rejected windows may only be exported to the ignored diagnostic directory (--candidate).
 const run = (args) => {
   const result = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', ...args], {
     encoding: 'utf8',
@@ -41,7 +41,7 @@ function moments(path) {
   if (!values.length) throw new Error('No loudness frames decoded');
   return values;
 }
-function select(values, seconds) {
+function select(values, seconds, limit) {
   let best;
   let candidate;
   let smallestSpread = Infinity;
@@ -68,14 +68,19 @@ function select(values, seconds) {
       variance,
     };
     if (!candidate || variance < candidate.variance) candidate = result;
-    if (maximum <= center + 6 && (!best || variance < best.variance))
+    if (maximum <= center + limit && (!best || variance < best.variance))
       best = result;
   }
   if (!best && !candidates)
     throw new Error(
-      `No continuous segment meets the transient limit: minimum spread ${smallestSpread} LU`,
+      `No continuous segment meets the ${limit} LU transient limit: minimum spread ${smallestSpread} LU`,
     );
-  return { ...(best ?? candidate), accepted: Boolean(best), smallestSpread };
+  return {
+    ...(best ?? candidate),
+    accepted: Boolean(best),
+    smallestSpread,
+    limit,
+  };
 }
 function loudness(path, prefix = []) {
   const text = run([
@@ -98,6 +103,8 @@ const specs = [
     page: 'summer-rain-on-terrace-s1019.html',
     title: 'Summer Rain on Terrace',
     clean: 'highpass=f=40,highshelf=f=8000:g=-3',
+    // A momentary peak 6 LU above the median is an event (thunder, a knock, a voice) in rain.
+    transient: 6,
   },
   {
     id: '2565',
@@ -106,6 +113,9 @@ const specs = [
     page: 'sea-of-the-beach-of-dellec-2-s2565.html',
     title: 'Sea of the Beach of Dellec #2',
     clean: 'highpass=f=40',
+    // Q18: in surf the crashes are the sound itself and sit about 10 LU above the lulls, so the
+    // event limit for the sea is 12 LU; the quietest-varying 120 s window is still chosen.
+    transient: 12,
   },
 ];
 mkdirSync('public/audio', { recursive: true });
@@ -116,7 +126,7 @@ for (const spec of specs) {
   const bytes = readFileSync(input);
   if (bytes.subarray(0, 4).toString() !== 'fLaC')
     throw new Error(`${input} is not FLAC`);
-  const selected = select(moments(input), spec.seconds);
+  const selected = select(moments(input), spec.seconds, spec.transient);
   const output = `${selected.accepted ? 'public/audio' : 'assets-src'}/${spec.file}`;
   const trim = [
     '-ss',
@@ -211,7 +221,7 @@ for (const r of records)
     `- 原文件：${r.id}.flac；[直接下载](${r.sourceUrl})`,
     `- 原文件 SHA-256：${r.originalSha256}`,
     `- 截取：${r.selected.start}–${(r.selected.start + r.seconds).toFixed(1)} 秒，共 ${r.seconds} 秒。`,
-    `- 选段 400 ms 瞬时响度：中位数 ${r.selected.median} LUFS，最大 ${r.selected.maximum} LUFS，差 ${(r.selected.maximum - r.selected.median).toFixed(3)} LU（${r.selected.accepted ? '通过 ≤ 6' : '未通过 ≤ 6'}）。100 ms 步进搜索；${r.selected.accepted ? '合格窗口中方差最小' : `没有合格窗口，全片最小峰中差 ${r.selected.smallestSpread.toFixed(3)} LU；这里只保留全片最小方差候选`}。`,
+    `- 选段 400 ms 瞬时响度：中位数 ${r.selected.median} LUFS，最大 ${r.selected.maximum} LUFS，差 ${(r.selected.maximum - r.selected.median).toFixed(3)} LU（${r.selected.accepted ? '通过' : '未通过'} ≤ ${r.selected.limit}）。100 ms 步进搜索；${r.selected.accepted ? '合格窗口中方差最小' : `没有合格窗口，全片最小峰中差 ${r.selected.smallestSpread.toFixed(3)} LU；这里只保留全片最小方差候选`}。`,
     `- 处理：${r.clean}；两遍 loudnorm 至 −23 LUFS、编码前真峰值目标 −4.5 dBTP（为 AAC 留余量，输出验收 ≤ −3 dBTP）；首尾各 50 ms 淡入淡出。`,
     '- 编码：AAC-LC，48 kHz，立体声，128 kbps。',
     `- 原文件积分响度 / 真峰值：${r.before.input_i} LUFS / ${r.before.input_tp} dBTP。`,
@@ -221,4 +231,17 @@ for (const r of records)
     `- 输出 SHA-256：${r.outputSha256}`,
     `- 复现：设置 FFMPEG 为本机 ffmpeg 路径，执行 node scripts/process-audio.mjs${r.selected.accepted ? '' : ' --candidate'}。默认遇到未达标选段即报错；候选模式仅写入忽略目录。`,
   );
-writeFileSync('public/audio/LICENSES.md', lines.join('\n') + '\n');
+// Entries for files this script does not produce (the sleep recordings) live below the marker and are kept.
+const marker = '<!-- 以下条目不由本脚本生成，重新处理时保留 -->';
+let kept = '';
+try {
+  const existing = readFileSync('public/audio/LICENSES.md', 'utf8');
+  const at = existing.indexOf(marker);
+  if (at >= 0) kept = '\n' + existing.slice(at);
+} catch {
+  /* First run: nothing to keep. */
+}
+writeFileSync(
+  'public/audio/LICENSES.md',
+  lines.join('\n') + '\n' + (kept ? kept.replace(/\n*$/, '\n') : ''),
+);

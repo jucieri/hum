@@ -49,11 +49,17 @@ export function createPlayback(
     app.view.update();
     listeners.forEach((listener) => listener());
   }
+  // DEV only: `?age=秒数` starts a session that far in (DESIGN §8.11).
+  const age =
+    import.meta.env.DEV && typeof location !== 'undefined'
+      ? Number(new URLSearchParams(location.search).get('age') ?? 0) || 0
+      : 0;
   function start(id: ModuleId, opts: StartOptions = {}, waking = false) {
     s.selected = id;
     app.engine.start(id, s.seeds[id], {
       bias: deriveBias(s.store.feedback, id, Date.now()),
       mix: effectiveMix(s.store, id, Date.now(), waking),
+      ...(age > 0 ? { age } : {}),
       ...opts,
     });
     s.current = app.engine.current;
@@ -62,8 +68,10 @@ export function createPlayback(
   }
   function end(message: string) {
     s.playback = transition(s.playback, 'END');
-    fadeUntil = now() + 8000;
-    app.engine.pause(8);
+    // Sleep ends with a 20 s fade, everything else with 8 s (DESIGN §7.1).
+    const fade = s.current?.id === 'sleep' ? 20 : 8;
+    fadeUntil = now() + fade * 1000;
+    app.engine.pause(fade);
     app.toast(message);
     update();
   }

@@ -1,54 +1,33 @@
+// Sleep v10 (DESIGN §8.11–§8.13): the opening 「星光」, a pad that breathes with the sea, and a
+// foreground of voices that take turns all night. Reference: dev/sleep-reference (`candidate`).
 import type { ModuleCtx } from '../module';
 import type { Phase } from '../phase';
 import type { Bias } from '../bias';
-import { KEYS, SCALES as SC, deg, clamp, mtof } from '../theory';
+import { KEYS } from '../theory';
 import { AUDIO_META } from '../../content/audio-copy';
+import { JUST, ROOTS, TRIM } from '../sleep/score';
+import { sleepBase } from '../sleep/base';
+import { sleepForeground } from '../sleep/foreground';
+
+/** Just-intonation pitch of a major-pentatonic tone `semi` semitones above the pad root. */
+export function justHz(root: number, semi: number): number {
+  const pc = ((semi % 12) + 12) % 12,
+    ratio = JUST[pc];
+  if (ratio === undefined) throw new RangeError(`not pentatonic: ${semi}`);
+  return (
+    440 *
+    Math.pow(2, (root - 69) / 12) *
+    ratio *
+    Math.pow(2, Math.floor(semi / 12))
+  );
+}
 export function sleep(M: ModuleCtx, ph: Phase, bias: Bias): void {
-  const root = M.pick([45, 43, 46, 41]),
-    beat = 60 / (M.bpm = Math.round(40 * ph.tempo)),
-    t0 = M.ctx.currentTime;
+  const root = M.pick(ROOTS);
+  M.bpm = Math.round(40 * ph.tempo);
   M.key = KEYS[root % 12] + AUDIO_META.sleep;
-  const n = M.noise('brown', {
-    layer: 'amb',
-    level: 0.18,
-    freq: 320,
-    lfoRate: 0.03,
-    lfoDepth: 80,
-    wet: 0.05,
-  });
-  n.g.gain.linearRampToValueAtTime(0.18, t0 + 3);
-  n.g.gain.linearRampToValueAtTime(0.1, t0 + 1200);
-  M.seq(
-    (t) =>
-      M.pad(
-        [-12, -5, 0, 7].map((x) => root + x),
-        t,
-        beat * 16,
-        {
-          layer: 'harm',
-          level: 0.03,
-          attack: 6,
-          release: 7,
-          cutoff: 480,
-          type: 'sine',
-          wet: 0.6,
-        },
-      ),
-    () => beat * 12,
-  );
-  M.seq(
-    (t) => {
-      const fade = Math.max(0.3, 1 - (t - t0) / 1200);
-      if (M.rand() < Math.min(1, 0.6 * bias.density))
-        M.pluck(root + 12 + deg(SC.min, Math.floor(M.r(0, 6))), t, {
-          layer: 'mel',
-          type: 'sine',
-          level: 0.025 * fade,
-          decay: 5,
-          wet: 0.8,
-          cutoff: 1500,
-        });
-    },
-    () => beat * M.pick([4, 6, 8]),
-  );
+  const recordings = M.options.recordings;
+  if (M.trim) M.trim.gain.value = recordings ? TRIM.recorded : TRIM.synthetic;
+  const hz = (semi: number) => justHz(root, semi);
+  const base = sleepBase(M, root, hz, recordings);
+  sleepForeground(M, root, hz, base, bias.density);
 }

@@ -69,6 +69,23 @@ export function impulse(
   }
   return buffer;
 }
+// Sleep v10 hall: 6.5 s stereo noise, decay exponent 3.4, channel seeds 40 and 41
+// (as dev/sleep-reference/sleep-engine.js).
+const halls = new WeakMap<BaseAudioContext, AudioBuffer>();
+export function hallImpulse(ctx: BaseAudioContext): AudioBuffer {
+  const existing = halls.get(ctx);
+  if (existing) return existing;
+  const len = Math.floor(ctx.sampleRate * 6.5),
+    buffer = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const random = rng(40 + channel),
+      data = buffer.getChannelData(channel);
+    for (let i = 0; i < len; i++)
+      data[i] = (random() * 2 - 1) * Math.pow(1 - i / len, 3.4);
+  }
+  halls.set(ctx, buffer);
+  return buffer;
+}
 export function getBuffers(ctx: BaseAudioContext): Buffers {
   const existing = cache.get(ctx);
   if (existing) return existing;

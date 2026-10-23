@@ -45,6 +45,8 @@ async function noiseOnly(id: ModuleId, stall: boolean, disableLfo = false) {
     bias,
     quality: () => 'standard',
     events: [],
+    // Sleep v10 builds its own voices: only its synthetic beds (sea, wind, far surf, air) sound.
+    ...(id === 'sleep' ? { hall: graph.hall(), parts: ['noise', 'env'] } : {}),
   });
   module.pad = () => {};
   module.pluck = () => {};

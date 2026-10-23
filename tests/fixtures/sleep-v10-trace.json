@@ -1,0 +1,7 @@
+{
+  "note": "Sleep v10 event trace, seed 427, first 600 s (T15). Equal to the reference engine's candidate recipe.",
+  "seed": 427,
+  "seconds": 600,
+  "events": 136,
+  "sha256": "5cc2b107b89af4b199acd80b15ffda4c18b114f945023a4cdc32c4db97e4f964"
+}

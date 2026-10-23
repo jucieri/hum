@@ -51,8 +51,35 @@ for (const id of ['recovery', 'relax'] as const) {
     expect
       .soft(Math.abs(result.after.lufs - result.before.lufs))
       .toBeLessThanOrEqual(1);
-    // QUESTION(Q19): Keep the strict full-mix acceptance even when the original also exceeds it.
-    expect.soft(result.after.maxJump1s).toBeLessThanOrEqual(2);
-    expect.soft(Math.max(...result.dips)).toBeLessThanOrEqual(1.5);
+    // Q19: the replacement must not make the full mix jumpier than the synthetic original.
+    expect
+      .soft(result.after.maxJump1s)
+      .toBeLessThanOrEqual(result.before.maxJump1s + 1);
+    expect.soft(result.after.maxJump1s).toBeLessThanOrEqual(5);
+    // Q19: with only the recording sounding, crossfades dip no more than the recording does elsewhere.
+    expect(result.material.crossfade.length).toBeGreaterThan(0);
+    expect(result.material.elsewhereCount).toBeGreaterThan(40);
+    for (const dip of result.material.crossfade)
+      expect.soft(dip).toBeLessThanOrEqual(result.material.elsewhere95 + 0.5);
   });
 }
+test('the crossfade law keeps stationary noise level through every crossfade', async ({
+  page,
+}, info) => {
+  test.setTimeout(120000);
+  test.skip(
+    info.project.name !== 'mobile',
+    'Offline DSP is independent of viewport.',
+  );
+  await page.goto('/tests/e2e/fixtures/nature.html');
+  await page.waitForFunction(() => Boolean(window.natureTests));
+  const result = await page.evaluate(() =>
+    window.natureTests.stationaryCrossfade(),
+  );
+  await info.attach('stationary-crossfade', {
+    body: JSON.stringify(result),
+    contentType: 'application/json',
+  });
+  expect(result.fades).toBeGreaterThan(3);
+  expect(result.worst).toBeLessThanOrEqual(0.3);
+});

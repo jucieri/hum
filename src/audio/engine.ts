@@ -8,7 +8,9 @@ import { ramp } from './automation';
 import { testTone } from './test-tone';
 import { recipes } from './recipes';
 import type { Current, Quality, Ripple, StartOptions } from './types';
-import { sampleCache, type SampleBuffers } from './samples';
+import { sampleCache, type SampleBuffers, type SampleLease } from './samples';
+import type { SleepRecordings } from './types';
+import { awaitRecordings, sleepPreview } from './sleep/loading';
 interface EngineOptions {
   context?: BaseAudioContext;
   recordings?: SampleBuffers;
@@ -28,7 +30,10 @@ export function createEngine({
     volume = 0.8,
     playing = false;
   let pauseTimer: ReturnType<typeof setTimeout> | undefined;
-  let version = 0;
+  let version = 0,
+    startToken = 0;
+  // Sleep waits up to 1.5 s for its recordings before it starts (DESIGN §8.12).
+  let pending: Current | undefined;
   const events: Ripple[] = [];
   const stateListeners = new Set<(state: string) => void>();
   function requireActivation(property: 'isActive' | 'hasBeenActive'): void {
@@ -72,6 +77,47 @@ export function createEngine({
   }
   function start(id: ModuleId, seed: number, opts: StartOptions = {}): void {
     const g = ensure(),
+      token = ++startToken;
+    pending = undefined;
+    if (id !== 'sleep') return begin(id, seed, opts);
+    const canFetch =
+      recorded &&
+      import.meta.env.MODE !== 'single' &&
+      !(g.ctx instanceof OfflineAudioContext);
+    const injected =
+      recordings?.['sleep-sea'] && recordings['sleep-wind']
+        ? { sea: recordings['sleep-sea'], wind: recordings['sleep-wind'] }
+        : undefined;
+    if (!canFetch || !samples) return begin(id, seed, opts, injected);
+    const leases = [
+      samples.acquire('sleep-sea'),
+      samples.acquire('sleep-wind'),
+    ];
+    const [sea, wind] = leases.map((lease) => lease.buffer);
+    if (sea && wind) return begin(id, seed, opts, { sea, wind }, leases);
+    const phase = opts.phaseOverride
+      ? phaseById(opts.phaseOverride)
+      : phaseOf();
+    const tempo = phase.tempo * (opts.bias ?? defaultBias()).tempo;
+    pending = { id, seed, ...sleepPreview(seed, tempo) };
+    const requested = version;
+    void awaitRecordings(leases).then((ready) => {
+      if (token !== startToken || !graph)
+        return leases.forEach((lease) => lease.release());
+      pending = undefined;
+      // A pause during the wait wins: the module is ready, playback stays paused.
+      begin(id, seed, opts, ready, leases, requested !== version);
+    });
+  }
+  function begin(
+    id: ModuleId,
+    seed: number,
+    opts: StartOptions,
+    sleepRecordings?: SleepRecordings,
+    leases?: SampleLease[],
+    stayPaused = false,
+  ): void {
+    const g = ensure(),
       bias = opts.bias ?? defaultBias();
     const phase = opts.phaseOverride
       ? phaseById(opts.phaseOverride)
@@ -88,6 +134,7 @@ export function createEngine({
       context: g.ctx,
       master: g.master,
       reverb: g.reverb,
+      ...(id === 'sleep' ? { hall: g.hall() } : {}),
       buffers: g.buffers,
       quality: () => quality,
       events,
@@ -101,15 +148,24 @@ export function createEngine({
           ? samples?.acquire(id === 'relax' ? 'sea-a' : 'rain-a')
           : undefined,
       onSegment,
+      ...(sleepRecordings ? { recordings: sleepRecordings } : {}),
+      ...(leases ? { leases } : {}),
+      ...(import.meta.env.DEV && opts.age ? { ageOffset: opts.age } : {}),
+      ...(opts.trace ? { trace: opts.trace } : {}),
+      ...(opts.parts ? { parts: opts.parts } : {}),
     });
     recipes[id](current, { ...phase, tempo: adjusted.tempo }, bias);
     current.loadNature();
     fading?.stop(playing ? (opts.crossfade ?? 2.5) : 0.05);
-    current.fadeIn(playing ? (opts.crossfade ?? 2.5) : 0.3);
+    // From silence, sleep fades in over 5 s (DESIGN §7.1); a switch keeps the crossfade.
+    current.fadeIn(
+      playing ? (opts.crossfade ?? 2.5) : id === 'sleep' ? 5 : 0.3,
+    );
     current.run();
-    if (!playing) resume();
+    if (!playing && !stayPaused) resume();
   }
   function pause(fade = 0.5): void {
+    version++;
     if (!graph || !playing) return;
     playing = false;
     const token = ++version;
@@ -125,6 +181,8 @@ export function createEngine({
   }
   function dispose(): void {
     version++;
+    startToken++;
+    pending = undefined;
     clearTimeout(pauseTimer);
     current?.dispose();
     fading?.dispose();
@@ -164,6 +222,7 @@ export function createEngine({
       }
     },
     get current(): Current | null {
+      if (pending) return pending;
       return current
         ? {
             id: current.id,
@@ -186,13 +245,20 @@ export function createEngine({
       current?.setMix(layer, value),
     setQuality: (value: Quality): void => {
       quality = value;
-      if (graph)
+      if (graph) {
         ramp(
           graph.verbGain.gain,
           value === 'lite' ? 0 : 0.75,
           graph.ctx.currentTime,
           0.1,
         );
+        ramp(
+          graph.hallGain.gain,
+          value === 'lite' ? 0 : 0.7,
+          graph.ctx.currentTime,
+          0.1,
+        );
+      }
     },
     level: (): number => {
       if (!graph || !playing) return 0;

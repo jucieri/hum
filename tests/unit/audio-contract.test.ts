@@ -24,7 +24,10 @@ const original = new Function(
 >;
 
 describe('audio recipe migration contract', () => {
-  for (const id of Object.keys(recipes) as ModuleId[])
+  // Sleep was replaced by v10 (T15); its reference is dev/sleep-reference, compared in e2e (sleep.spec.ts).
+  for (const id of (Object.keys(recipes) as ModuleId[]).filter(
+    (id) => id !== 'sleep',
+  ))
     it(`${id}: preserves reference parameters and random calls for 120 seconds`, () => {
       const reference = traceRecipe(original[id], id, 427);
       const actual = traceRecipe(recipes[id], id, 427);
@@ -37,6 +40,17 @@ describe('audio recipe migration contract', () => {
               delete call.options.ry;
             }
           }
+      }
+      if (id === 'recovery') {
+        // The rain is 2 dB under the prototype since 2026-10-21 (user); everything else is unchanged.
+        const rain = actual.calls.find(
+          (call) => call.voice === 'noise' && call.args[0] === 'white',
+        )!;
+        expect(rain.options).toMatchObject({
+          level: 0.0175,
+          gainLfoDepth: 0.0048,
+        });
+        Object.assign(rain.options, { level: 0.022, gainLfoDepth: 0.006 });
       }
       expect(actual).toEqual(reference);
     });

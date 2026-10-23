@@ -11,6 +11,9 @@ import { pluck, boing } from './transient-voices';
 import type { VoiceContext } from './voice-context';
 import type { SampleLease } from './samples';
 import { NatureLayer } from './nature';
+import { sequenceStream, type Random } from './rng';
+import { sleepOutput } from './sleep/output';
+import type { ModuleOptions } from './module-options';
 import type {
   NoiseKind,
   NoiseOptions,
@@ -20,32 +23,29 @@ import type {
   BoingOptions,
   Quality,
   Ripple,
+  SleepRecordings,
 } from './types';
+export type { SleepRecordings };
 interface Sequence {
   next: number;
   index: number;
   step: (time: number, index: number) => void;
   duration: (index: number) => number;
+  rand?: Random;
 }
-export interface ModuleOptions {
-  context: BaseAudioContext;
-  master: GainNode;
-  reverb: ConvolverNode;
-  buffers: Buffers;
-  quality: () => Quality;
-  events: Ripple[];
-  phase: Phase;
-  bias: Bias;
-  mix?: Partial<Record<Layer, number>>;
-  nature?: SampleLease;
-  onSegment?: (time: number, duration: number, offsets: number[]) => void;
-}
+export type { ModuleOptions };
 export class ModuleCtx {
   readonly ctx: BaseAudioContext;
   readonly pool: NodePool;
   readonly dry: GainNode;
   readonly wet: GainNode;
-  readonly rand: () => number;
+  /** Sleep only: output trim after the tone filters (DESIGN §8.11 「处理和响度」). */
+  readonly trim?: GainNode;
+  /** Ordered scheduling (DESIGN §8.4): per-sequence random streams, steps run in time order. */
+  readonly ordered: boolean;
+  readonly ageOffset: number;
+  private stream: Random;
+  readonly rand = (): number => this.stream();
   readonly phase: Phase;
   readonly layers: Record<Layer, { dry: GainNode; wet: GainNode }>;
   private readonly voices: VoiceContext;
@@ -55,7 +55,8 @@ export class ModuleCtx {
   private interval: ReturnType<typeof setInterval> | undefined;
   private cleanup: ReturnType<typeof setTimeout> | undefined;
   private nextTick: number;
-  private readonly startedAt: number;
+  /** Context time at which this module was created. */
+  readonly t0: number;
   alive = true;
   key = '';
   bpm = 0;
@@ -66,16 +67,30 @@ export class ModuleCtx {
   ) {
     this.ctx = options.context;
     this.pool = new NodePool(this.ctx instanceof OfflineAudioContext);
-    this.rand = rng(seed);
+    this.stream = rng(seed);
+    this.ordered = id === 'sleep';
+    this.ageOffset = options.ageOffset ?? 0;
     this.phase = options.phase;
-    this.startedAt = this.ctx.currentTime;
-    this.nextTick = this.startedAt + 0.12;
+    this.t0 = this.ctx.currentTime;
+    this.nextTick = this.t0 + 0.12;
     this.dry = this.pool.track(this.ctx.createGain());
     this.wet = this.pool.track(this.ctx.createGain());
     this.dry.gain.value = 0;
     this.wet.gain.value = 0;
-    this.dry.connect(options.master);
-    this.wet.connect(options.reverb);
+    if (id === 'sleep' && options.hall) {
+      const { ctx, pool, dry, wet } = this;
+      this.trim = sleepOutput(
+        ctx,
+        pool,
+        dry,
+        wet,
+        options.master,
+        options.hall,
+      );
+    } else {
+      this.dry.connect(options.master);
+      this.wet.connect(options.reverb);
+    }
     // QUESTION(Q15): These four-layer output connections are immutable after construction.
     const pairs = (destination: GainNode) =>
       Array.from({ length: 2 }, () => {
@@ -113,13 +128,21 @@ export class ModuleCtx {
       quality: options.quality,
       events: options.events,
       rand: this.rand,
-      noiseRandom: () => rng(this.seed + 90000 + this.noiseIndex++),
+      // Ordered scheduling: a bed draws from its own sequence's stream (DESIGN §8.14).
+      noiseRandom: () =>
+        this.ordered ? this.rand : rng(this.seed + 90000 + this.noiseIndex++),
       schedule: (step, duration) => this.seq(step, duration),
       r: this.r,
       out: this.out,
     };
   }
   r = (low: number, high: number): number => low + (high - low) * this.rand();
+  /** Session age at context time `time` (seconds of playback, DESIGN §8.11). */
+  age = (time: number): number => time - this.t0 + this.ageOffset;
+  log = (event: Record<string, unknown>) => this.options.trace?.push(event);
+  part(name: string): number {
+    return !this.options.parts || this.options.parts.includes(name) ? 1 : 0;
+  }
   pick = <T>(values: readonly T[]): T => pick(this.rand, values);
   quality = (): Quality => this.options.quality();
   out = (node: AudioNode, wet: number, layer: Layer): void => {
@@ -173,19 +196,35 @@ export class ModuleCtx {
   seq(
     step: Sequence['step'],
     duration: Sequence['duration'],
-    start = this.startedAt + 0.15,
+    start = this.t0 + 0.15,
   ): void {
-    const sequence = {
+    const k = this.sequences.length;
+    const sequence: Sequence = {
       next: start,
       index: 0,
       step,
       duration,
+      ...(this.ordered ? { rand: sequenceStream(this.seed, k) } : {}),
     };
     this.sequences.push(sequence);
-    this.schedule(
-      sequence,
-      Math.max(this.startedAt + 1.2, this.ctx.currentTime + 1.2),
-    );
+    const horizon = Math.max(this.t0 + 1.2, this.ctx.currentTime + 1.2);
+    if (this.ordered) this.runOrdered(horizon);
+    else this.schedule(sequence, horizon);
+  }
+  // Every sequence's steps before `horizon`, earliest first; each step draws from its own stream.
+  private runOrdered(horizon: number): void {
+    const base = this.stream;
+    for (;;) {
+      let next: Sequence | undefined;
+      for (const sequence of this.sequences)
+        if (sequence.next < horizon && (!next || sequence.next < next.next))
+          next = sequence;
+      if (!next) break;
+      this.stream = next.rand ?? base;
+      next.step(next.next, next.index++);
+      next.next += Math.max(0.04, next.duration(next.index));
+    }
+    this.stream = base;
   }
   private schedule(sequence: Sequence, horizon: number): void {
     while (sequence.next < horizon) {
@@ -197,8 +236,10 @@ export class ModuleCtx {
     if (!this.alive) return;
     // QUESTION(Q9): Fixed virtual ticks keep shared RNG ordering reproducible.
     while (this.nextTick <= until) {
-      for (const sequence of this.sequences)
-        this.schedule(sequence, this.nextTick + 1.2);
+      if (this.ordered) this.runOrdered(this.nextTick + 1.2);
+      else
+        for (const sequence of this.sequences)
+          this.schedule(sequence, this.nextTick + 1.2);
       this.nextTick += 0.12;
     }
   }
@@ -212,6 +253,7 @@ export class ModuleCtx {
   }
   stop(seconds = 2.5): void {
     this.nature?.release();
+    this.options.leases?.forEach((lease) => lease.release());
     this.alive = false;
     clearInterval(this.interval);
     this.interval = undefined;
@@ -224,14 +266,21 @@ export class ModuleCtx {
   }
   dispose(): void {
     this.nature?.release();
+    this.options.leases?.forEach((lease) => lease.release());
     this.alive = false;
     clearInterval(this.interval);
     clearTimeout(this.cleanup);
     this.interval = undefined;
     this.pool.dispose();
   }
-  debug(): { oscillators: number; intervals: number; recording: boolean } {
+  debug(): {
+    oscillators: number;
+    intervals: number;
+    recording: boolean;
+    gain: number;
+  } {
     return {
+      gain: this.dry.gain.value,
       recording: this.nature?.loaded ?? false,
       oscillators: this.pool.oscillators,
       intervals: this.interval === undefined ? 0 : 1,

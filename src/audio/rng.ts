@@ -10,6 +10,15 @@ export function rng(seed: number): Random {
   };
 }
 
+/** Ordered scheduling (DESIGN §8.4): the random stream of sequence `k` (as dev/sleep-reference). */
+export function sequenceStream(seed: number, k: number): Random {
+  return rng(
+    (Math.imul(seed ^ 0x5bd1e995, 0x9e3779b1) +
+      Math.imul(k + 1, 0x85ebca6b)) >>>
+      0,
+  );
+}
+
 export function pick<T>(rand: Random, values: readonly T[]): T {
   const value = values[Math.floor(rand() * values.length)];
   if (value === undefined)

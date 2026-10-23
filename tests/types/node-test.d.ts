@@ -31,3 +31,6 @@ declare module 'node:crypto' {
 declare module 'node:zlib' {
   export function gzipSync(data: Uint8Array): Uint8Array;
 }
+declare module 'node:process' {
+  export const env: Record<string, string | undefined>;
+}

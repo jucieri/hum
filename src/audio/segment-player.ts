@@ -75,6 +75,11 @@ export function playSegments(o: SegmentOptions): void {
         );
         gain.connect(o.destination);
         if (o.tap) gain.connect(o.tap);
+        // Whole sample frames for both the start time and the read offset: a fractional
+        // difference makes the source interpolate between samples, which quietly low-passes
+        // each segment by a different amount (up to −3 dB at a quarter of the sample rate).
+        const at =
+          Math.round(time * o.context.sampleRate) / o.context.sampleRate;
         const sources = offsets.map((offset) => {
           const source = o.pool.source(o.context.createBufferSource());
           source.buffer = o.buffer;
@@ -85,7 +90,10 @@ export function playSegments(o: SegmentOptions): void {
             source.connect(level);
             level.connect(gain);
           } else source.connect(gain);
-          source.start(time, offset);
+          source.start(
+            at,
+            Math.round(offset * o.buffer.sampleRate) / o.buffer.sampleRate,
+          );
           if (Number.isFinite(until)) source.stop(until);
           return source;
         });

@@ -61,7 +61,8 @@ export class NatureLayer {
         initialFade: immediate ? 6 : 0.01,
         points: 48,
         layer: 'amb',
-        level: m.id === 'relax' ? 0.16 : 0.14,
+        // Recovery's rain: 2 dB lower since 2026-10-21, as its synthetic stand-in.
+        level: m.id === 'relax' ? 0.16 : 0.111,
         frequency: m.id === 'relax' ? 2400 : 6500,
         wet: m.id === 'relax' ? 0.15 : 0.25,
         onSegment: m.options.onSegment,
