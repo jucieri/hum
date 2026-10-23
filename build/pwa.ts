@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 export function pwa(): Plugin {
   return {
@@ -32,7 +32,13 @@ export function pwa(): Plugin {
         ...assets.map((name) => `./${name}`),
       ];
       const source = readFileSync('build/service-worker.template.js', 'utf8');
-      const version = createHash('sha256')
+      const audio = readdirSync('public/audio')
+        .filter((name) => /\.(m4a|mp3)$/.test(name))
+        .sort();
+      const fingerprint = createHash('sha256');
+      for (const name of audio)
+        fingerprint.update(name).update(readFileSync(`public/audio/${name}`));
+      const version = fingerprint
         .update(source + assets.join(','))
         .update(readFileSync('public/manifest.webmanifest'))
         .update(readFileSync('public/icons/icon-192.png'))

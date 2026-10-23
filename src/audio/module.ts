@@ -9,6 +9,8 @@ import { ramp } from './automation';
 import { noise, drone, pad } from './sustained-voices';
 import { pluck, boing } from './transient-voices';
 import type { VoiceContext } from './voice-context';
+import type { SampleLease } from './samples';
+import { NatureLayer } from './nature';
 import type {
   NoiseKind,
   NoiseOptions,
@@ -35,6 +37,8 @@ export interface ModuleOptions {
   phase: Phase;
   bias: Bias;
   mix?: Partial<Record<Layer, number>>;
+  nature?: SampleLease;
+  onSegment?: (time: number, duration: number, offsets: number[]) => void;
 }
 export class ModuleCtx {
   readonly ctx: BaseAudioContext;
@@ -47,6 +51,7 @@ export class ModuleCtx {
   private readonly voices: VoiceContext;
   private readonly sequences: Sequence[] = [];
   private noiseIndex = 0;
+  private readonly nature?: NatureLayer;
   private interval: ReturnType<typeof setInterval> | undefined;
   private cleanup: ReturnType<typeof setTimeout> | undefined;
   private nextTick: number;
@@ -99,6 +104,7 @@ export class ModuleCtx {
       mel: layer('mel'),
       bass: layer('bass'),
     };
+    if (options.nature) this.nature = new NatureLayer(this, options.nature);
     this.voices = {
       ctx: this.ctx,
       pool: this.pool,
@@ -128,7 +134,14 @@ export class ModuleCtx {
   noise = (
     kind: NoiseKind,
     o: NoiseOptions,
-  ): { f: BiquadFilterNode; g: GainNode } => noise(this.voices, kind, o);
+  ): { f: BiquadFilterNode; g: GainNode } =>
+    noise(
+      this.nature?.replaces(kind)
+        ? { ...this.voices, out: this.nature.out }
+        : this.voices,
+      kind,
+      o,
+    );
   drone = (frequency: number, o: DroneOptions): OscillatorNode =>
     this.pool.group(() => drone(this.voices, frequency, o));
   pad = (
@@ -138,22 +151,41 @@ export class ModuleCtx {
     o: PadOptions,
   ): void => this.pool.group(() => pad(this.voices, midis, time, duration, o));
   pluck = (midi: number, time: number, o: VoiceOptions): void =>
-    this.pool.group(() => pluck(this.voices, midi, time, o));
+    this.pool.group(() =>
+      pluck(
+        this.nature && this.id === 'recovery' && o.layer === 'amb'
+          ? { ...this.voices, out: this.nature.out }
+          : this.voices,
+        midi,
+        time,
+        o,
+      ),
+    );
+  loadNature(): void {
+    this.nature?.begin();
+  }
   boing = (midi: number, time: number, o: BoingOptions): void =>
     this.pool.group(() => boing(this.voices, midi, time, o));
   setMix(layer: Layer, value: number): void {
     for (const node of Object.values(this.layers[layer]))
       ramp(node.gain, clamp(value, 0, 1.5), this.ctx.currentTime, 0.05);
   }
-  seq(step: Sequence['step'], duration: Sequence['duration']): void {
+  seq(
+    step: Sequence['step'],
+    duration: Sequence['duration'],
+    start = this.startedAt + 0.15,
+  ): void {
     const sequence = {
-      next: this.startedAt + 0.15,
+      next: start,
       index: 0,
       step,
       duration,
     };
     this.sequences.push(sequence);
-    this.schedule(sequence, this.startedAt + 1.2);
+    this.schedule(
+      sequence,
+      Math.max(this.startedAt + 1.2, this.ctx.currentTime + 1.2),
+    );
   }
   private schedule(sequence: Sequence, horizon: number): void {
     while (sequence.next < horizon) {
@@ -179,6 +211,7 @@ export class ModuleCtx {
       ramp(node.gain, 1, this.ctx.currentTime, seconds);
   }
   stop(seconds = 2.5): void {
+    this.nature?.release();
     this.alive = false;
     clearInterval(this.interval);
     this.interval = undefined;
@@ -190,14 +223,16 @@ export class ModuleCtx {
       this.cleanup = setTimeout(() => this.dispose(), (seconds + 0.4) * 1000);
   }
   dispose(): void {
+    this.nature?.release();
     this.alive = false;
     clearInterval(this.interval);
     clearTimeout(this.cleanup);
     this.interval = undefined;
     this.pool.dispose();
   }
-  debug(): { oscillators: number; intervals: number } {
+  debug(): { oscillators: number; intervals: number; recording: boolean } {
     return {
+      recording: this.nature?.loaded ?? false,
       oscillators: this.pool.oscillators,
       intervals: this.interval === undefined ? 0 : 1,
     };

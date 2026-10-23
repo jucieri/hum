@@ -31,7 +31,19 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       if (event.request.mode === 'navigate')
         return (await cache.match('./index.html')) ?? fetch(event.request);
-      return fetch(event.request);
+      const response = await fetch(event.request);
+      const audioRoot = new URL('./audio/', self.registration.scope).pathname;
+      if (
+        response.ok &&
+        new URL(event.request.url).pathname.startsWith(audioRoot)
+      ) {
+        try {
+          await cache.put(event.request, response.clone());
+        } catch {
+          /* A full cache must not interrupt an available recording. */
+        }
+      }
+      return response;
     }),
   );
 });

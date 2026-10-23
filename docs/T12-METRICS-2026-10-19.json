@@ -1,0 +1,190 @@
+{
+  "recovery-nature-metrics": {
+    "before": {
+      "seconds": 180,
+      "peak": 0.2261,
+      "rms": 0.046,
+      "nan": 0,
+      "lufs": -24.36,
+      "maxJump1s": 2.58,
+      "jumpAt": 120,
+      "lra": 2.28,
+      "chromaSim30": 0.478,
+      "spectralChange30dB": 3.51,
+      "chromaStates": 7,
+      "notesPerMin": 0,
+      "swell2to14sDb": 1.16,
+      "periodS": 6,
+      "periodR": -0.01,
+      "periodProm": 0.31
+    },
+    "after": {
+      "seconds": 180,
+      "peak": 0.3036,
+      "rms": 0.0472,
+      "nan": 0,
+      "lufs": -24.25,
+      "maxJump1s": 2.92,
+      "jumpAt": 120,
+      "lra": 2.26,
+      "chromaSim30": 0.497,
+      "spectralChange30dB": 2.88,
+      "chromaStates": 8,
+      "notesPerMin": 0,
+      "swell2to14sDb": 1.12,
+      "periodS": 4,
+      "periodR": 0,
+      "periodProm": 0.29
+    },
+    "trace": [
+      {
+        "time": 0.15,
+        "duration": 47.99069595057517,
+        "offsets": [8.09479165881579]
+      },
+      {
+        "time": 48.14069595057517,
+        "duration": 31.206857259385288,
+        "offsets": [22.178266141456795]
+      },
+      {
+        "time": 79.34755320996047,
+        "duration": 43.73780650552362,
+        "offsets": [22.411321658301155]
+      },
+      {
+        "time": 123.08535971548409,
+        "duration": 49.30128401145339,
+        "offsets": [24.79152151994269]
+      },
+      {
+        "time": 172.38664372693748,
+        "duration": 37.036803965456784,
+        "offsets": [8.830162740846397]
+      }
+    ],
+    "secondTrace": [
+      {
+        "time": 0.15,
+        "duration": 47.99069595057517,
+        "offsets": [8.09479165881579]
+      },
+      {
+        "time": 48.14069595057517,
+        "duration": 31.206857259385288,
+        "offsets": [22.178266141456795]
+      },
+      {
+        "time": 79.34755320996047,
+        "duration": 43.73780650552362,
+        "offsets": [22.411321658301155]
+      },
+      {
+        "time": 123.08535971548409,
+        "duration": 49.30128401145339,
+        "offsets": [24.79152151994269]
+      },
+      {
+        "time": 172.38664372693748,
+        "duration": 37.036803965456784,
+        "offsets": [8.830162740846397]
+      }
+    ],
+    "difference": 1.4901161193847656e-8,
+    "dips": [0.42092415746152767, 0, 0.517048322926609]
+  },
+  "relax-nature-metrics": {
+    "before": {
+      "seconds": 180,
+      "peak": 0.3879,
+      "rms": 0.0553,
+      "nan": 0,
+      "lufs": -23.52,
+      "maxJump1s": 3.97,
+      "jumpAt": 174,
+      "lra": 2.74,
+      "chromaSim30": 0.549,
+      "spectralChange30dB": 6.3,
+      "chromaStates": 8,
+      "notesPerMin": 0,
+      "swell2to14sDb": 1.37,
+      "periodS": 3.8,
+      "periodR": -0.01,
+      "periodProm": 0.27
+    },
+    "after": {
+      "seconds": 180,
+      "peak": 0.3191,
+      "rms": 0.0527,
+      "nan": 0,
+      "lufs": -23.15,
+      "maxJump1s": 3.82,
+      "jumpAt": 142,
+      "lra": 2.02,
+      "chromaSim30": 0.546,
+      "spectralChange30dB": 4.42,
+      "chromaStates": 8,
+      "notesPerMin": 0,
+      "swell2to14sDb": 1.13,
+      "periodS": 3.8,
+      "periodR": 0.05,
+      "periodProm": 0.31
+    },
+    "trace": [
+      {
+        "time": 0.15,
+        "duration": 47.99069595057517,
+        "offsets": [11.671135253866066]
+      },
+      {
+        "time": 48.14069595057517,
+        "duration": 31.206857259385288,
+        "offsets": [29.358990741786794]
+      },
+      {
+        "time": 79.34755320996047,
+        "duration": 43.73780650552362,
+        "offsets": [31.525015333327456]
+      },
+      {
+        "time": 123.08535971548409,
+        "duration": 49.30128401145339,
+        "offsets": [36.170439516714325]
+      },
+      {
+        "time": 172.38664372693748,
+        "duration": 37.036803965456784,
+        "offsets": [11.966943724614802]
+      }
+    ],
+    "secondTrace": [
+      {
+        "time": 0.15,
+        "duration": 47.99069595057517,
+        "offsets": [11.671135253866066]
+      },
+      {
+        "time": 48.14069595057517,
+        "duration": 31.206857259385288,
+        "offsets": [29.358990741786794]
+      },
+      {
+        "time": 79.34755320996047,
+        "duration": 43.73780650552362,
+        "offsets": [31.525015333327456]
+      },
+      {
+        "time": 123.08535971548409,
+        "duration": 49.30128401145339,
+        "offsets": [36.170439516714325]
+      },
+      {
+        "time": 172.38664372693748,
+        "duration": 37.036803965456784,
+        "offsets": [11.966943724614802]
+      }
+    ],
+    "difference": 0,
+    "dips": [0.5864333769006613, 1.7105001039297463, 1.9659419744750473]
+  }
+}

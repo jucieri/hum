@@ -1,0 +1,34 @@
+.sound-credits summary {
+  list-style: none;
+  cursor: pointer;
+}
+.sound-credits summary::-webkit-details-marker {
+  display: none;
+}
+.sound-credits[open] .chev {
+  transform: rotate(90deg);
+}
+.credit-lines {
+  padding: 0 16px 12px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.credit-lines p {
+  margin: 0 0 12px;
+}
+.credit-lines small {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 12px;
+}
+.credit-lines a {
+  display: block;
+  color: var(--fg);
+  min-height: 40px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.credit-lines a span {
+  font-family: var(--f-mono);
+  font-size: 12px;
+}

@@ -170,6 +170,7 @@ export const SETTINGS_COPY = {
   version: '版本',
   versionValue: '0.1.0',
   privacy: '隐私',
-  privacyLead: '声音都在这台设备上实时合成，不上传任何数据。',
+  // QUESTION(Q20): Local recordings make the former synthesis-only description inaccurate.
+  privacyLead: '声音在这台设备上播放，不上传任何数据。',
   onboardingAgain: '重新看一遍引导',
 };

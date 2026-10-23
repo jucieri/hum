@@ -6,7 +6,7 @@ export type Schedule = (
   duration: (index: number) => number,
 ) => void;
 
-interface SegmentOptions {
+export interface SegmentOptions {
   context: BaseAudioContext;
   pool: NodePool;
   buffer: AudioBuffer;
@@ -16,10 +16,14 @@ interface SegmentOptions {
   minimum: number;
   maximum: number;
   crossfade: number;
+  initialFade?: number;
   points?: number;
   wrapOffsets?: boolean;
   from?: number;
   until?: number;
+  pair?: boolean;
+  tap?: AudioNode;
+  onSegment?: (time: number, duration: number, offsets: number[]) => void;
 }
 
 // A segment keeps looping until its replacement is actually scheduled.
@@ -33,7 +37,7 @@ export function playSegments(o: SegmentOptions): void {
   const from = origin + (o.from ?? 0);
   const until = origin + (o.until ?? Infinity);
   let next = o.minimum;
-  let current: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+  let current: { sources: AudioBufferSourceNode[]; gain: GainNode } | undefined;
   o.schedule(
     (time) => {
       if (time < from) {
@@ -41,7 +45,7 @@ export function playSegments(o: SegmentOptions): void {
         return;
       }
       if (time >= until) {
-        current?.source.stop(time);
+        current?.sources.forEach((source) => source.stop(time));
         current = undefined;
         next = 1e9;
         return;
@@ -53,23 +57,42 @@ export function playSegments(o: SegmentOptions): void {
       const room = o.wrapOffsets
         ? o.buffer.duration
         : Math.max(0, o.buffer.duration - next - o.crossfade - 1.2);
-      const offset = (o.wrapOffsets ? 0 : 0.1) + o.random() * room;
+      const offsets = Array.from(
+        { length: o.pair ? 2 : 1 },
+        () =>
+          (o.wrapOffsets ? 0 : 0.1) +
+          o.random() * Math.max(0, room - (o.wrapOffsets ? 0 : 0.1)),
+      );
+      o.onSegment?.(time, next, offsets);
       const replacement = o.pool.group(() => {
-        const source = o.pool.source(o.context.createBufferSource());
         const gain = o.pool.track(o.context.createGain());
-        source.buffer = o.buffer;
-        source.loop = true;
         gain.gain.value = 0;
         const fade = Math.min(o.crossfade, (until - time) / 2);
-        gain.gain.setValueCurveAtTime(up, time, fade);
-        source.connect(gain);
+        gain.gain.setValueCurveAtTime(
+          up,
+          time,
+          current ? fade : Math.min(o.initialFade ?? fade, fade),
+        );
         gain.connect(o.destination);
-        source.start(time, offset);
+        if (o.tap) gain.connect(o.tap);
+        const sources = offsets.map((offset) => {
+          const source = o.pool.source(o.context.createBufferSource());
+          source.buffer = o.buffer;
+          source.loop = true;
+          if (o.pair) {
+            const level = o.pool.track(o.context.createGain());
+            level.gain.value = Math.SQRT1_2;
+            source.connect(level);
+            level.connect(gain);
+          } else source.connect(gain);
+          source.start(time, offset);
+          if (Number.isFinite(until)) source.stop(until);
+          return source;
+        });
         if (Number.isFinite(until)) {
           gain.gain.setValueCurveAtTime(down, until - fade, fade);
-          source.stop(until);
         }
-        return { source, gain };
+        return { sources, gain };
       });
       if (current) {
         current.gain.gain.cancelScheduledValues(time);
@@ -78,7 +101,9 @@ export function playSegments(o: SegmentOptions): void {
           time,
           Math.min(o.crossfade, until - time),
         );
-        current.source.stop(Math.min(until, time + o.crossfade + 0.05));
+        current.sources.forEach((source) =>
+          source.stop(Math.min(until, time + o.crossfade + 0.05)),
+        );
       }
       current = replacement;
     },
