@@ -371,3 +371,5 @@
 - 和文档不同的地方：用户本轮授权覆盖 T16 原有仅所有者权限要求，应用设计和声音参数保持不变。
 - 截图：output/t16-public-sleep.png、output/t16-public-credits.png、output/t16-public-offline.png。
 - 遗留问题：实体微信、国内手机流量和锁屏使用反馈按 DEVICE_CHECK 收集。
+
+开始 T16 GitHub 项目备份 — 2026-10-26。连接用户 GitHub 账号，准备私有 hum 仓库和完整 Git 历史；补充初学者保存指南，等待首次 GitHub CLI 登录授权。

@@ -53,6 +53,8 @@ npm run build:single
 
 ## 验收与复核
 
+保存和备份项目的入门流程见 [GitHub 保存指南](docs/GITHUB_GUIDE.md)：保存文件、提交存档、推送备份，以及应包含和排除哪些文件。
+
 原交接 README 按原字节保存在 `docs/HANDOFF.md`。实现状态看 `docs/TASKS.md`，差异及取舍看 `docs/QUESTIONS.md`，测试证据看 `docs/CHANGELOG.md`。交给 Claude 的材料说明见 `docs/REVIEW.md`。
 
 设计方复核见 `docs/REVIEW-2026-10-13.md` 和 `docs/REVIEW-2026-10-13-T9.md`，当前规则为 DESIGN v0.6，新增方案见 `docs/SOUND_PLAN-2026-10-14.md`。T10 修复定时结束的中断误报和字体阻塞首屏；T13 新增开屏涟漪，开启减少动效时仍静止。最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
