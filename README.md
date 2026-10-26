@@ -15,7 +15,7 @@ npm run dev
 
 手机实测请用 HTTPS 部署地址。
 
-私有测试入口（2026-10-23 已更新睡眠 v10 和四段自然录音）：[hum 声景](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site)。需要登录时使用拥有该站点的同一账号，按 `docs/DEVICE_CHECK.md` 完成十项真机记录。旧标签页请联网打开一次后全部关闭，再重新进入，让新缓存接替旧版。
+公开试用入口：[hum 声景](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site)。2026-10-26 已开放免登录访问，可直接复制链接发给朋友；包含睡眠 v10 和四段自然录音。首次使用联网打开并点击播放，已缓存内容支持离线使用。旧标签页请联网打开一次后全部关闭，再重新进入。
 
 ## 检查与构建
 
@@ -57,9 +57,9 @@ npm run build:single
 
 设计方复核见 `docs/REVIEW-2026-10-13.md` 和 `docs/REVIEW-2026-10-13-T9.md`，当前规则为 DESIGN v0.6，新增方案见 `docs/SOUND_PLAN-2026-10-14.md`。T10 修复定时结束的中断误报和字体阻塞首屏；T13 新增开屏涟漪，开启减少动效时仍静止。最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
 
-T11、T12、T15 已完成；T15 的独立中端手机性能测量按用户决定免除，不代表做过该测量。T14 沿用设计方的测量记录。T16 已更新原私有站点，手机锁屏等十项验收待实测。睡眠参考试听入口是 `/dev/sleep-reference/sleep-ab.html`，正式应用从 `/` 进入。当前结果见 `docs/VALIDATION.md`。
+T11、T12、T15 已完成；T15 的独立中端手机性能测量按用户决定免除。T14 沿用设计方的测量记录。T16 已按用户授权开放公开试用，匿名访问和离线播放通过，手机锁屏等十项记录继续收集。睡眠参考试听入口是 `/dev/sleep-reference/sleep-ab.html`，正式应用从 `/` 进入。当前结果见 `docs/VALIDATION.md`。
 
-实体手机验证仍需按 `docs/DEVICE_CHECK.md` 的十项记录，不能用桌面测试替代；完成这些设备验证后再对外发布。私有 HTTPS 测试入口及发布进度见 `docs/DEPLOYMENT.md`。重看开屏时关闭原标签页，再从新标签页打开地址；同一标签页刷新会跳过已经看过的开屏。
+公开试用期间按 `docs/DEVICE_CHECK.md` 收集手机、微信和锁屏体验。HTTPS 分享入口及发布记录见 `docs/DEPLOYMENT.md`。重看开屏时关闭原标签页，再从新标签页打开地址；同一标签页刷新会跳过已经看过的开屏。
 
 ## 本地接收复核文件
 

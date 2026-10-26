@@ -361,3 +361,13 @@
 - 和文档不同的地方：无设计改动；线上离线缓存验证因临时认证会话注册 Service Worker 返回 401 未完成，详见 Q24。T16 仅勾选部署条目，不宣称整个任务完成。
 - 截图：output/t16-online-sleep.png、output/t16-online-credits.png。
 - 遗留问题：Q24、DEVICE_CHECK 十项实体设备记录，重点为睡眠锁屏 30 分钟及 10 分钟定时的 20 秒淡出。
+
+开始 T16 公开试用发布 — 2026-10-26。用户确认将现有站点开放给朋友免登录使用，沿用第 3 版，执行匿名访问、播放与缓存检查。
+
+## T16 公开网页试用发布 — 2026-10-26
+
+- 做了：按用户明确授权将原站点从 custom 改为 public，提供免登录分享链接和简短分享文字，沿用第 3 版睡眠 v10 与四段录音。更新 README、TASKS、DEPLOYMENT、VALIDATION、DEVICE_CHECK，关闭 Q24。
+- 验证：全新匿名 Chrome 首页和 12 个资源请求成功，四段录音校验值正确；睡眠实录播放、四条署名、Service Worker 激活、断网刷新及缓存录音播放通过。类型与 127 项单元测试通过，文档格式检查通过；完整 e2e 沿用未改应用的 2026-10-23 结果。
+- 和文档不同的地方：用户本轮授权覆盖 T16 原有仅所有者权限要求，应用设计和声音参数保持不变。
+- 截图：output/t16-public-sleep.png、output/t16-public-credits.png、output/t16-public-offline.png。
+- 遗留问题：实体微信、国内手机流量和锁屏使用反馈按 DEVICE_CHECK 收集。

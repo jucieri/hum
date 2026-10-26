@@ -1,6 +1,15 @@
 # HTTPS 手机测试部署
 
-## 当前：T16 睡眠 v10 私有更新 — 2026-10-23
+## 当前：公开网页试用 — 2026-10-26
+
+- 用户确认按公开网页方案实施。13:25（北京时间）Sites 返回 `access_mode: public`，访问策略 revision 2，任何持有链接的人可访问。
+- 分享地址：[hum 声景](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site/)。仍使用原项目和第 3 版；应用、录音与部署提交保持下文记录的版本，本次只改变访问权限。
+- 全新 Chrome 155.0.8059.85 会话、390×844 视口，无登录、无认证头：首页 HTTP 200，完成引导；12 个资源请求成功，11 个静态资源校验值匹配，平台处理后的 HTML 引用正确的新 JS / CSS；四条署名可见。
+- 睡眠在线播放记录到 5 个长录音声源启动。Service Worker 激活，缓存 `hum-shell-fe6ce9e467345147`；切断网络后刷新成功，再次播放睡眠记录到 4 个长录音声源启动。Q24 已关闭。
+- 证据：`output/t16-public-qa.json`、`output/t16-public-sleep.png`、`output/t16-public-credits.png`、`output/t16-public-offline.png`。分享文字：`output/hum-share-20261026.txt`。
+- 实体微信、国内手机流量和锁屏播放待朋友试用反馈；记录入口见 DEVICE_CHECK。
+
+## 历史：T16 睡眠 v10 私有更新 — 2026-10-23
 
 北京时间 19:27，Sites 返回 succeeded。用户本轮明确「确认，更新」，复用原项目、原地址和仅所有者权限，已发布睡眠 v10、四段自然录音及 Q23 定时淡出修复。
 
