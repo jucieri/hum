@@ -1,5 +1,7 @@
 # hum 声景
 
+源码与历史备份：[GitHub 私有仓库 jucieri/hum](https://github.com/jucieri/hum)。日常保存流程见 [GitHub 保存指南](docs/GITHUB_GUIDE.md)。
+
 原生 DOM + TypeScript 的实时合成声景应用。七个声景、定时与渐醒、五种场景、收藏、反馈和本地统计。乐器和旋律由 Web Audio 实时合成；恢复、放松和睡眠按需加载已登记许可的自然声，没有素材时自动合成。没有运行时依赖。
 
 ## 运行

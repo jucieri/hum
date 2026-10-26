@@ -1,5 +1,7 @@
 # GitHub 保存项目：以后照着做
 
+本项目仓库：[jucieri/hum](https://github.com/jucieri/hum)，可见性为 Private（私有）。本地目录是 `C:\Users\XieZY\Desktop\hum`，远程名称 `origin`，主分支 `master`。网页试用地址仍由 Sites 托管。
+
 ## 先记住三个动作
 
 | 动作           | 大白话                           | 放在哪里            |
