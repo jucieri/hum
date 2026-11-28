@@ -1,8 +1,17 @@
 # hum 声景
 
-源码与历史备份：[GitHub 私有仓库 jucieri/hum](https://github.com/jucieri/hum)。日常保存流程见 [GitHub 保存指南](docs/GITHUB_GUIDE.md)。
+**项目创作者与维护者：[@jucieri](https://github.com/jucieri)。** hum 是我发起并持续迭代的个人声景网页项目。从最初的 HTML 原型到可公开试用的网页，我参与了产品取舍、试听和验收，开发和复核使用了 AI 辅助。
+
+[打开 hum，免登录体验](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site) · [GitHub 源码与版本历史](https://github.com/jucieri/hum)
 
 原生 DOM + TypeScript 的实时合成声景应用。七个声景、定时与渐醒、五种场景、收藏、反馈和本地统计。乐器和旋律由 Web Audio 实时合成；恢复、放松和睡眠按需加载已登记许可的自然声，没有素材时自动合成。没有运行时依赖。
+
+## 开发历程
+
+- **2026-10-13 · 最早的仓库记录。** 首次提交保留了 HTML 原型、设计文档和任务计划。随后逐步加入实时音频引擎、播放器、七个声景和离线构建。[最早提交](https://github.com/jucieri/hum/commit/7e9052d3ad6661518908acae36514494d4166386)
+- **2026-10-14 · 动效迭代。** 通过 iPhone 试用收集反馈，补充开屏涟漪和减少动效支持。[开屏动效提交](https://github.com/jucieri/hum/commit/a4738ab58fc5f002c2ce5d9e6932f466664e5a47)
+- **2026-10-23 · 睡眠 v10。** 更新睡眠声景，引入已登记许可的自然录音，并修正定时淡出。[睡眠验收提交](https://github.com/jucieri/hum/commit/ba3e9d8fd7b590717c9b6b70e1db489494cee261)
+- **2026-10-26 · 公开试用。** 网页开放免登录访问，并验证匿名访问和离线播放。[公开试用提交](https://github.com/jucieri/hum/commit/cbb8a775d422a7be3c7ba51b8e345cc595349c9f)
 
 ## 运行
 
@@ -71,6 +80,8 @@ T11、T12、T15 已完成；T15 的独立中端手机性能测量按用户决定
 
 下次自行解压前，先用 `git status --short` 查看有无未提交改动；有改动先保留，再按压缩包目录结构合并。也可以直接把压缩包交给 Codex，让它检查结构、导入并提交。Git 提交保存本机可回溯的版本，不会自动上传到远程。
 
-## 致谢
+## 设计参考与素材许可
 
-界面风格受功能音乐 App 启发。品牌、图标、文案及合成声音使用本项目自己的实现；自然录音的作者、来源和许可见「设置 → 关于 → 声音素材」及 `public/audio/LICENSES.md`。
+界面风格参考了同类功能音乐应用，参考范围见 [设计文档 §1.3](docs/DESIGN.md)。hum 使用自己的品牌、图标、文案和合成声音。
+
+项目源码目前未提供开源许可。随项目提供的第三方自然录音适用各自的 CC0 或 CC BY 4.0 许可，作者、来源和处理方式见 [自然声素材许可](public/audio/LICENSES.md)，网页「设置 → 关于 → 声音素材」也有署名。
