@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
+    "build:wechat": "vite build --mode wechat",
     "build:single": "vite build --mode single",
     "test": "vitest run --coverage",
-    "e2e": "npm run build && npm run build:single && playwright test",
+    "e2e": "npm run build && npm run build:single && npm run build:wechat && playwright test",
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run test && npm run format:check"

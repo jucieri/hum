@@ -28,6 +28,8 @@ export function defaults(): Store {
       timerEnd: 'fade',
       quality: 'standard',
       haptics: true,
+      templeDistance: 'farther',
+      templeService: 'often',
     },
     last: 'focus',
     mix: {},

@@ -1,5 +1,5 @@
 import type { Soundscape } from './types';
-export const MODS: Soundscape[] = [
+const ALL: Soundscape[] = [
   {
     id: 'focus',
     zh: '专注',
@@ -24,8 +24,8 @@ export const MODS: Soundscape[] = [
     en: 'Relax',
     cat: ['relax'],
     span: '10–20 分钟',
-    short: '潮汐噪声，慢慢换的和弦',
-    desc: '像潮水一样起伏的噪声，和弦慢慢地换，节奏比心跳还慢。',
+    short: '海浪，慢慢换的和弦',
+    desc: '海浪一阵一阵地来，和弦慢慢地换，节奏比心跳还慢。',
   },
   {
     id: 'sleep',
@@ -43,7 +43,16 @@ export const MODS: Soundscape[] = [
     cat: ['relax'],
     span: '15–30 分钟',
     short: '细雨和远处的风铃',
-    desc: '细雨般的高频噪声和远处的风铃，适合运动后或者午休。',
+    desc: '细雨落在露台上，远处有风铃，适合运动后或者午休。',
+  },
+  {
+    id: 'temple',
+    zh: '晨钟',
+    en: 'Dawn Bell',
+    cat: ['relax'],
+    span: '30–90 分钟',
+    short: '山寺清晨的鸟鸣和钟声，远处有早课',
+    desc: '清晨的山寺院子里鸟在叫，檐角的风铃偶尔响一阵。隔一会儿敲一下钟，钟声一起，鸟先静下来。每隔一阵，远处大殿传来早课的诵经和木鱼。诵经是合成的，没有用人声录音。远近和早课多久一次，可以在「远近 · 早课」里调。',
   },
   {
     id: 'cradle',
@@ -68,3 +77,8 @@ export const MODS: Soundscape[] = [
     desc: '一只会晃的小家伙，配着有弹性的音符。它每隔一会儿会说一句小道理，点一下那句话就能收进收藏。',
   },
 ];
+/** 晨钟 is made of recordings, which the single-file build leaves out; there it is not offered.
+ *  (`?.`: this file is also read by Node tests, where `import.meta.env` does not exist.) */
+export const MODS: Soundscape[] = ALL.filter(
+  (m) => m.id !== 'temple' || import.meta.env?.MODE !== 'single',
+);

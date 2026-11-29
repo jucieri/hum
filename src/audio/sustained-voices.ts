@@ -113,7 +113,8 @@ export function pad(
   gain.gain.linearRampToValueAtTime(0, time + dur);
   filter.connect(gain);
   v.out(gain, wet, layer);
-  const detunes = v.quality() === 'lite' ? [0] : [-detune, detune];
+  const detunes =
+    v.quality() === 'lite' || detune === 0 ? [0] : [-detune, detune];
   const per = 1 / Math.sqrt(midis.length * detunes.length);
   const oscillators: OscillatorNode[] = [];
   let inputs: AudioNode[] = [];

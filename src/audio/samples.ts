@@ -1,4 +1,14 @@
-export type SampleId = 'rain-a' | 'sea-a' | 'sleep-sea' | 'sleep-wind';
+export type SampleId =
+  | 'rain-a'
+  | 'sea-a'
+  | 'sleep-sea'
+  | 'sleep-wind'
+  | 'temple-birds'
+  | 'temple-birds-b'
+  | 'temple-eave'
+  | 'temple-bell'
+  | 'temple-xinjing'
+  | 'temple-nianfo';
 export type SampleBuffers = Partial<Record<SampleId, AudioBuffer>>;
 export interface SampleLease {
   buffer?: AudioBuffer;
@@ -35,11 +45,12 @@ export function sampleCache(
       return { ready: Promise.resolve(undefined), release: () => {} };
     let entry = entries.get(id);
     if (!entry) {
-      if (entries.size >= 3) {
-        const victim = [...entries].find(([, value]) => value.refs === 0);
-        if (victim) remove(...victim);
-        else return { ready: Promise.resolve(undefined), release: () => {} };
-      }
+      // At most three decoded buffers, except that 晨钟 holds four beds and one 早课 at once
+      // (DESIGN §8.15). Unused buffers go first, so leaving 晨钟 frees its five.
+      for (const [key, value] of [...entries])
+        if (entries.size >= 3 && value.refs === 0) remove(key, value);
+      if (entries.size >= (id.startsWith('temple-') ? 6 : 3))
+        return { ready: Promise.resolve(undefined), release: () => {} };
       entry = { ready: Promise.resolve(undefined), refs: 0 };
       const pending = entry;
       entries.set(id, entry);
@@ -71,7 +82,9 @@ export function sampleCache(
     held.refs++;
     let released = false;
     return {
-      buffer: held.buffer,
+      get buffer() {
+        return held.buffer;
+      },
       ready: held.ready,
       release: () => {
         if (released) return;

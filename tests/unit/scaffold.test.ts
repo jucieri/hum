@@ -122,6 +122,7 @@ describe('T1 design and project contract', () => {
         'dev',
         'build',
         'build:single',
+        'build:wechat',
         'test',
         'e2e',
         'typecheck',

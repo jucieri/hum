@@ -98,8 +98,28 @@ function compare(id: ModuleId, reduced = false) {
   };
 }
 
+/** A scene that has no prototype reference (晨钟): only the product's drawing. */
+function scene(id: ModuleId, reduced = false) {
+  points = 0;
+  renderer.stop();
+  renderer.setScene(id);
+  renderer.setReducedMotion(reduced);
+  renderer.preview?.(3000, 0.2);
+  const a = actual
+    .getContext('2d')!
+    .getImageData(0, 0, actual.width, actual.height).data;
+  let drawn = 0;
+  for (let i = 3; i < a.length; i += 4) if (a[i]! > 80) drawn++;
+  return {
+    drawn: drawn / (actual.width * actual.height),
+    motion: renderer.debug?.().motion,
+    points,
+  };
+}
+
 const visualTests = {
   compare,
+  scene,
   renderer,
   actual,
   audio,

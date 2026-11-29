@@ -27,6 +27,11 @@ export function settingsActions(app: AppContext): Actions {
       app.save();
       app.motion();
       app.engine.setQuality(s.store.prefs.quality);
+      // 晨钟's two settings act on the running module at once (only 晨钟 listens).
+      if (key === 'templeDistance')
+        app.engine.control('distance', s.store.prefs.templeDistance);
+      if (key === 'templeService')
+        app.engine.control('service', s.store.prefs.templeService);
       render();
     },
     'pref-toggle': () => {

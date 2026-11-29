@@ -2,7 +2,11 @@ import { UI_COPY } from '../content/copy';
 import { $ } from './dom';
 export function createToast() {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  return (message: string, undo?: () => void): void => {
+  return (
+    message: string,
+    undo?: () => void,
+    seconds = undo ? 5 : 2.6,
+  ): void => {
     clearTimeout(timer);
     const node = $('#toast');
     node.replaceChildren(document.createTextNode(message));
@@ -18,12 +22,9 @@ export function createToast() {
       };
       node.append(button);
     }
-    timer = setTimeout(
-      () => {
-        node.classList.remove('show', 'actionable');
-        node.replaceChildren();
-      },
-      undo ? 5000 : 2600,
-    );
+    timer = setTimeout(() => {
+      node.classList.remove('show', 'actionable');
+      node.replaceChildren();
+    }, seconds * 1000);
   };
 }

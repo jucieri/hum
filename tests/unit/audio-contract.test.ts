@@ -25,8 +25,9 @@ const original = new Function(
 
 describe('audio recipe migration contract', () => {
   // Sleep was replaced by v10 (T15); its reference is dev/sleep-reference, compared in e2e (sleep.spec.ts).
+  // 晨钟 is new since 2026-11-29 and has no prototype recipe (DESIGN §8.15).
   for (const id of (Object.keys(recipes) as ModuleId[]).filter(
-    (id) => id !== 'sleep',
+    (id) => id !== 'sleep' && id !== 'temple',
   ))
     it(`${id}: preserves reference parameters and random calls for 120 seconds`, () => {
       const reference = traceRecipe(original[id], id, 427);
@@ -51,6 +52,28 @@ describe('audio recipe migration contract', () => {
           gainLfoDepth: 0.0048,
         });
         Object.assign(rain.options, { level: 0.022, gainLfoDepth: 0.006 });
+      }
+      if (id === 'focus' || id === 'deep' || id === 'cradle') {
+        // No noise bed since 2026-11-11 (user: the synthetic noise is heard as hiss). The noise
+        // bed never drew random numbers, so every other call is unchanged.
+        const noise = reference.calls.findIndex(
+          (call) => call.voice === 'noise',
+        );
+        expect(noise).toBeGreaterThanOrEqual(0);
+        reference.calls.splice(noise, 1);
+        expect(actual.calls.some((call) => call.voice === 'noise')).toBe(false);
+      }
+      if (id === 'deep')
+        // The deep pad is one sine per note since 2026-11-11 (detune 0).
+        for (const call of actual.calls)
+          if (call.voice === 'pad') {
+            expect(call.options.detune).toBe(0);
+            delete call.options.detune;
+          }
+      if (id === 'relax') {
+        // The key label names the recorded sea since 2026-11-11.
+        expect(actual.key).toMatch(/ 大调 · 海浪$/);
+        actual.key = actual.key.replace(/海浪$/, '潮汐噪声');
       }
       expect(actual).toEqual(reference);
     });

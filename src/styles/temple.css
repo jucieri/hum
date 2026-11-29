@@ -1,0 +1,109 @@
+/* 晨钟's panel (DESIGN §8.15): three distances under a line from you to the hall, then how often. */
+.tp-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tp-sec b {
+  display: block;
+  font-weight: 500;
+}
+.tp-sec small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.tp-track,
+.tp-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tp-track {
+  position: relative;
+  padding-left: 22px;
+}
+/* the line from you to the farthest hall, behind the markers */
+.tp-track::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: calc((100% - 22px) / 6);
+  top: 15px;
+  border-top: 1px dashed var(--line-2);
+}
+.tp-you {
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+.tp-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tp-mark {
+  position: relative;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+  background: var(--raised);
+  padding-inline: 4px;
+}
+.tp-mark i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  background: var(--raised);
+}
+.tp-cell button {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    background var(--t-state),
+    color var(--t-state),
+    border-color var(--t-state);
+}
+.tp-cell button[aria-pressed='true'] {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+.tp-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* the player's chips make room for a fourth (远近 · 早课) on 晨钟 */
+.p-chips.four {
+  gap: 8px;
+}
+.p-chips.four .pill {
+  padding-inline: 12px;
+}
+
+/* dragging a row with the mouse (app/rows.ts) */
+.dials.dragging,
+.scns.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+/* four chips fit one row at 390 px only without their glyphs */
+.p-chips.four .pill svg {
+  display: none;
+}

@@ -39,7 +39,8 @@ export function createPlayback(
   const speed = Number.isFinite(requested)
     ? Math.max(1, Math.min(6000, requested))
     : 1;
-  let fadeUntil = 0,
+  let wechatHinted = false,
+    fadeUntil = 0,
     unsaved = 0;
   const listeners = new Set<() => void>();
   function update() {
@@ -59,6 +60,10 @@ export function createPlayback(
     app.engine.start(id, s.seeds[id], {
       bias: deriveBias(s.store.feedback, id, Date.now()),
       mix: effectiveMix(s.store, id, Date.now(), waking),
+      temple: {
+        distance: s.store.prefs.templeDistance,
+        service: s.store.prefs.templeService,
+      },
       ...(age > 0 ? { age } : {}),
       ...opts,
     });
@@ -175,6 +180,11 @@ export function createPlayback(
       update();
       if (was !== 'playing' || switching || options.regen || options.seed)
         haptic(s.store.prefs.haptics);
+      // WeChat's in-app browser stops audio when the screen locks: say so once per page load.
+      if (!wechatHinted && /MicroMessenger/i.test(navigator.userAgent)) {
+        wechatHinted = true;
+        app.toast(C.wechat, undefined, 6);
+      }
       return true;
     } catch {
       app.toast(C.playFailed);

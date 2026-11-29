@@ -8,6 +8,8 @@ export const ICON: Record<string, string> = {
     '<path d="M38.5 20A15 15 0 1 0 45.1 38.1A11 11 0 0 1 38.5 20Z"/><circle cx="46" cy="20" r="1.3" fill="currentColor" stroke="none"/><circle cx="51" cy="28" r="1" fill="currentColor" stroke="none"/>',
   recovery:
     '<path d="M20 44C20 28 31 18 46 18C46 33 36 44 20 44Z"/><path d="M17 47L38 26"/>',
+  temple:
+    '<path d="M29 17a3 3 0 0 1 6 0"/><path d="M21.5 27C21.5 20.5 26 17 32 17S42.5 20.5 42.5 27C42.5 36 43 41.5 46 47H18C21 41.5 21.5 36 21.5 27Z"/><path d="M21.6 34h20.8"/><circle cx="32" cy="41" r="2.2"/>',
   cradle:
     '<path d="M12 31Q32 59 52 31Q32 45 12 31Z"/><path d="M32 11l1.3 3.7 3.7 1.3-3.7 1.3-1.3 3.7-1.3-3.7-3.7-1.3 3.7-1.3z" fill="currentColor" stroke="none"/>',
   wobble:

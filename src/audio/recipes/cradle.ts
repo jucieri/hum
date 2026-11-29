@@ -10,14 +10,6 @@ export function cradle(M: ModuleCtx, ph: Phase, bias: Bias): void {
   const root = M.pick([55, 53, 57, 52, 50]),
     beat = 60 / (M.bpm = Math.round(66 * ph.tempo));
   M.key = KEYS[root % 12] + AUDIO_META.cradle;
-  M.noise('brown', {
-    layer: 'amb',
-    level: 0.045,
-    freq: 420,
-    gainLfoRate: 0.16,
-    gainLfoDepth: 0.025,
-    wet: 0,
-  });
   let form = makeForm(M.rand),
     index = 0;
   M.seq(

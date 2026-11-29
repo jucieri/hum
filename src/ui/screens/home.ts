@@ -7,7 +7,8 @@ import type { ViewState } from '../types';
 export function home(s: ViewState): string {
   const today = Math.floor(minutesOn(s.store, dayKey(new Date()))),
     count = s.store.fav.songs.length + s.store.fav.wisdom.length;
-  const core = MODS.filter((m) => !m.special).sort(
+  // Every soundscape is in the row (it scrolls sideways); the ones picked in onboarding come first.
+  const core = [...MODS].sort(
     (a, b) =>
       Number(s.store.prefs.goals.includes(b.id)) -
       Number(s.store.prefs.goals.includes(a.id)),

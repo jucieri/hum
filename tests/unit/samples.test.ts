@@ -16,7 +16,9 @@ it('loads lazily, shares decode, and releases thirty seconds after the last user
   expect(fetcher).not.toHaveBeenCalled();
   const a = cache.acquire('rain-a'),
     b = cache.acquire('rain-a');
+  expect(a.buffer).toBeUndefined();
   expect(await a.ready).toBe(buffer);
+  expect(a.buffer).toBe(buffer);
   expect(await b.ready).toBe(buffer);
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(context.decodeAudioData).toHaveBeenCalledTimes(1);
@@ -44,6 +46,31 @@ it('caps buffers at three and evicts an unused buffer before decoding another', 
   leases[0]!.release();
   expect(await cache.acquire('sleep-wind').ready).toBe(buffer);
   expect(cache.size()).toBe(3);
+  cache.dispose();
+});
+it('lets 晨钟 hold five recordings and frees them for the next module', async () => {
+  vi.useFakeTimers();
+  const fetcher = vi.fn(response),
+    cache = sampleCache(context, {}, true, fetcher);
+  const ids = [
+    'temple-birds',
+    'temple-birds-b',
+    'temple-eave',
+    'temple-bell',
+    'temple-xinjing',
+  ] as const;
+  const leases = ids.map((id) => cache.acquire(id));
+  for (const lease of leases) expect(await lease.ready).toBe(buffer);
+  expect(cache.size()).toBe(5);
+  // another module's recording waits while 晨钟 still holds all five
+  expect(await cache.acquire('rain-a').ready).toBeUndefined();
+  leases.forEach((lease) => lease.release());
+  const rain = cache.acquire('rain-a');
+  expect(await rain.ready).toBe(buffer);
+  // back under the usual three at once; the rest of 晨钟's go when their 30 s run out
+  expect(cache.size()).toBe(3);
+  vi.advanceTimersByTime(30000);
+  expect(cache.size()).toBe(1);
   cache.dispose();
 });
 it('fails silently and bypasses requests when disabled or injected', async () => {

@@ -71,3 +71,76 @@
 - 输出大小：2240775 字节。
 - 输出 SHA-256：1bbe533b755675e20923f13c9dc7f5bb78f1b10937790ac096c746f41df0202a
 - 响度：不做归一化（同上）。
+
+## 晨钟（temple-\*.m4a，六个文件）
+
+晨钟模块的素材。四段是实录（钟、两种鸟鸣、檐铃），两段早课是离线合成的（没有任何人声录音，也没有 TTS）。四段实录的来源页 2026-11-29 逐一核对过。上游文件和本地副本的 git blob 号逐字节一致。
+
+处理工具：ffmpeg 6.1.1、Python（numpy、scipy）。编码统一为 AAC-LC（ffmpeg 自带的 `aac` 编码器）。Freesound 的上游文件本身就是公开的 HQ 预览 MP3，所以实录这几段都是多代有损：预览 MP3 → 上游 MP3 → 本地浮点处理 → AAC。
+
+### temple-bell.m4a（钟）
+
+- 内容：东京增上寺钟楼的梵钟，一次撞击和余韵。
+- 作者：Echograin（Gerhard Funabiki-Senz）
+- 来源页：[Freesound 843521](https://freesound.org/people/Echograin/sounds/843521/)，「BELLLrg_Temple_Japan_Tokyo_Zojo_Ji_Bell_Tower_VerdiMic_260101」
+- 取自：开源项目 alexgaoth/agent-afterlife 的 `temple/sounds/bell.mp3`（提交 7a1cddc841745dbef5f8799baf840084bd334a13，blob 0eda253d）。它取原录音前 13 秒，转成单声道，加了 2.5 秒淡出。
+- 上游文件 SHA-256：2511aee560e8f9e8b91d18790783f625485e46c7fe9cdebe69352ac23cbf9644
+- 许可：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，需要署名。
+- 处理：`dev/temple-chant/bell_extend.py` 把余韵接长。它在 4.5–8.5 秒拟合钟的嗡鸣（约 87.37 Hz 附近两条相差约 0.3 Hz、互相拍动的分音）和实测的衰减，在 8–10 秒等功率交叉进模型，只替换这条窄带；带外仍是原录音自己的衰减。末尾 5 秒淡出，总长 52 秒。
+- 编码：AAC-LC，48 kHz 单声道，96 kbps，52.00 秒。
+- 输出积分响度 / 真峰值：−27.2 LUFS / −3.5 dBTP。余韵很长，所以积分响度比其他文件低。撞击的峰值是按播放器里的电平标定的。
+- 输出大小：634445 字节。
+- 输出 SHA-256：966551a7d0be8c4fe188b8037d391406c08ee9fef054acac53466b9b07777212
+
+### temple-birds.m4a（晨鸟，主鸟声）
+
+- 内容：清晨林中的鸟鸣，主角是一只棕林鸫（Wood Thrush），录于美国 Shawnee 森林。
+- 作者：kvgarlic；剪辑：Porrumentzio（开源应用 Blanket 收录版）
+- 来源页：[Freesound 156826](https://freesound.org/people/kvgarlic/sounds/156826/)，「WoodThrushinMorningShawneeForestMay272012.wav」。授权登记见 [Blanket SOUNDS_LICENSING.md](https://github.com/rafaelmardojai/blanket/blob/2eaca9ba5a1b624adf90b6ccee1008efc46f0273/SOUNDS_LICENSING.md)。
+- 取自：Blanket `data/resources/sounds/birds.ogg`（提交 2eaca9ba5a1b624adf90b6ccee1008efc46f0273，blob 87f926da）。
+- 上游文件 SHA-256：e59b19c2a377d5835d07e7ec8f8c876b9f40ae7f703738b55d616ef96a1638b2
+- 许可：[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- 处理：`dev/temple-chant/tame.py` 把最响的那只前景鸣禽往下压。它是按 1.6–5 kHz 频带检测的平滑压缩：超过中位数 12 dB 的部分按 2.5:1 压，attack 15 ms，release 250 ms。之后整体调低，归一到约 −23 LUFS。全长保留，不剪。
+- 编码：AAC-LC，48 kHz 立体声，96 kbps，129.81 秒。
+- 输出积分响度 / 真峰值：−23.1 LUFS / −5.8 dBTP。
+- 输出大小：1602928 字节。
+- 输出 SHA-256：9ef10379e440ab119d23eb5e9cad93ea3c509f69b9064faf62ba782cf8345c47
+
+### temple-birds-b.m4a（远处鸟群）
+
+- 内容：北京天坛公园的鸟群。
+- 作者：xserra
+- 来源页：[Freesound 162105](https://freesound.org/people/xserra/sounds/162105/)，「birds.wav」
+- 取自：alexgaoth/agent-afterlife 的 `temple/sounds/birds-day.mp3`（同上提交，blob 561d991b）。它把 19.3 秒的原录音做成 17.8 秒的循环，交叉 1.4 秒。
+- 上游文件 SHA-256：a07fff3f0d3939a8c8ef40e795113eddcfb628b624eab79c591251a5ea64e9fb
+- 许可：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，需要署名。
+- 处理：不剪，只归一到约 −23 LUFS 后重新编码。
+- 编码：AAC-LC，48 kHz 立体声，96 kbps，17.80 秒。
+- 输出积分响度 / 真峰值：−23.1 LUFS / −10.3 dBTP。
+- 输出大小：219746 字节。
+- 输出 SHA-256：871b3fc406db20399adb84e1042282597b2cf1875171bd2e2b5284efe2f7f249
+
+### temple-eave.m4a（檐铃）
+
+- 内容：山寺的铜风铃（韩国的 풍경，即汉地的风铎、檐铃）在微风里响。录于韩国江原道春川，2021-01-24。
+- 作者：abyssence（Radio Aporee，Internet Archive）
+- 来源页：[archive.org aporee_51964_59337](https://archive.org/details/aporee_51964_59337)，「산절의 풍경\_Wind bells at a mountain temple」
+- 取自：alexgaoth/agent-afterlife 的 `temple/sounds/eave-bells.mp3`（同上提交，blob 311f74b5）。它从 16 分钟的录音里截了 1:00–1:23 风稳、没有阵风峰的一段，做成 21 秒的循环。
+- 上游文件 SHA-256：3cc098324d4ff9e01df5bb65d475cd0e7332e0fcd3b60800b87a08a4e15bec96
+- 许可：[Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/)
+- 处理：不剪，只归一到约 −23 LUFS 后重新编码。
+- 编码：AAC-LC，48 kHz 立体声，96 kbps，21.00 秒。
+- 输出积分响度 / 真峰值：−23.1 LUFS / −9.2 dBTP。
+- 输出大小：257487 字节。
+- 输出 SHA-256：dca5db868249dc6fc9c53709851bbcef61c4bf281afa656f56b11b5ec85ba783
+
+### temple-xinjing.m4a、temple-nianfo.m4a（早课：心经、念佛）
+
+- 内容：远处大殿里约 18 位僧人齐诵《般若波罗蜜多心经》，以及「南无阿弥陀佛」念佛，配木鱼、引磬、大磬。
+- 来源：本项目自制，**全部离线合成，不含任何人声录音或 TTS**（AGENTS §3 第 2 条）。合成器源码在 `dev/temple-chant/`：`chant.py` 和 `vox.c`。每个声部由声门源和共振峰级联合成，按拼音发音。木鱼、磬和殿堂混响也都是合成的。经文是公有领域文本（玄奘译本），「般若」按 bān ruò 读。
+- 许可：本项目自有。
+- 复现：`gcc -O2 -shared -fPIC dev/temple-chant/vox.c -o dev/temple-chant/libvox.so -lm`，然后执行 `python3 dev/temple-chant/chant.py xinjing 11 xj.wav` 和 `python3 dev/temple-chant/chant.py nianfo 12 nf.wav`。木鱼参数用脚本内的默认值（小木鱼，比初版低 2 dB）。之后转成单声道、24 kHz，归一到约 −23 LUFS，编码。
+- 编码：AAC-LC，24 kHz 单声道，40 kbps；心经 151.37 秒，念佛 157.07 秒。
+- 输出积分响度 / 真峰值：心经 −22.9 LUFS / −4.4 dBTP；念佛 −23.0 LUFS / −6.8 dBTP。
+- 输出大小：778496 字节 / 807021 字节。
+- 输出 SHA-256：心经 df99f0cbf7f961a2717390f9ce3f56dbdd57af5d913d1b791b0c8f4a7308d4bb；念佛 1c258decf029d4b9617665702030b9d79d7cc9e646caa4577c4e9166c47e120b

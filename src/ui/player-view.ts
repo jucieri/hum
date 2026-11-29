@@ -55,6 +55,8 @@ export function playerView(s: ViewState): void {
   html('#pHeart', saved ? UI.heartOn : UI.heart);
   $('#pHeart').setAttribute('aria-pressed', String(saved));
   $<HTMLButtonElement>('#pHeart').disabled = !c;
+  $('#cTemple').hidden = s.selected !== 'temple';
+  $('.p-chips').classList.toggle('four', s.selected === 'temple');
   const wisdom = $('#wisdom');
   wisdom.hidden = s.selected !== 'wobble';
   text('#wisdom', WISDOM[s.wisdomIndex] ?? '');

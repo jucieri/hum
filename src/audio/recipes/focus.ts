@@ -7,12 +7,6 @@ export function focus(M: ModuleCtx, ph: Phase, bias: Bias): void {
   const root = M.pick([50, 52, 48, 53, 47]),
     beat = 60 / (M.bpm = Math.round(64 * ph.tempo));
   M.key = KEYS[root % 12] + AUDIO_META.focus;
-  M.noise('pink', {
-    layer: 'amb',
-    level: 0.035,
-    freq: 900 * ph.bright,
-    wet: 0.05,
-  });
   const chords = [
     [0, 7, 11, 16],
     [-3, 4, 9, 12],

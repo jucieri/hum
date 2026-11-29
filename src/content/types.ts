@@ -4,6 +4,7 @@ export type ModuleId =
   | 'relax'
   | 'sleep'
   | 'recovery'
+  | 'temple'
   | 'cradle'
   | 'wobble';
 export type Layer = 'amb' | 'harm' | 'mel' | 'bass';

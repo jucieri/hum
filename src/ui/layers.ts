@@ -1,4 +1,4 @@
-import { UI_COPY as C } from '../content/copy';
+import { UI_COPY as C, TEMPLE_COPY } from '../content/copy';
 import { $, $$, setInert } from './dom';
 import type { ViewState, Sheet } from './types';
 import { timer } from './sheets/timer';
@@ -6,13 +6,15 @@ import { volume } from './sheets/volume';
 import { mix } from './sheets/mix';
 import { feedback } from './sheets/feedback';
 import { scenes } from './sheets/scenes';
-const sheets = { timer, vol: volume, mix, feedback, scenes };
+import { temple } from './sheets/temple';
+const sheets = { timer, vol: volume, mix, feedback, scenes, temple };
 const names = {
   timer: C.timer,
   vol: C.volume,
   mix: C.mix,
   feedback: C.feedback,
   scenes: C.scenes,
+  temple: TEMPLE_COPY.title,
 };
 const focusable =
   'button:not([disabled]),input:not([disabled]),textarea:not([disabled]),a[href]';

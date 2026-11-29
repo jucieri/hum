@@ -1,5 +1,12 @@
 # HTTPS 手机测试部署
 
+## 晨钟微信网页版 — 2026-11-30
+
+- 在项目根目录运行 `npm run build:wechat`。将 `dist-wechat/` **里面的文件**打成 ZIP，`index.html` 应在压缩包最外层。同层包含 `assets/`、`audio/`、`icons/` 和 `manifest.webmanifest`。
+- 更新已有 EdgeOne Makers 站点时，进入「构建部署 → 新建部署」，选择要更新的环境，上传 ZIP 并开始部署。[EdgeOne Makers 直接上传说明](https://pages.edgeone.ai/zh/document/direct-upload)
+- 微信版在首次播放时提示锁屏或切走可能停止播放。该构建跳过 Service Worker，减少微信读到旧版的情况。普通构建仍提供离线缓存。
+- 本地用 Chrome 验证过微信版的第一段早课和睡眠实录加载。腾讯云由用户上传、发布和试开。
+
 ## 腾讯云 EdgeOne Makers 预览 — 2026-11-29
 
 - 用户完成部署，项目默认域名为 `hum2-vzpuilba.edgeone.cool`。用户报告其大陆手机已打开控制台生成的完整预览链接。

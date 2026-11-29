@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-const ids = ['focus', 'deep', 'relax', 'sleep', 'recovery', 'cradle', 'wobble'];
+const ids = [
+  'focus',
+  'deep',
+  'relax',
+  'sleep',
+  'recovery',
+  'temple',
+  'cradle',
+  'wobble',
+];
 test.beforeEach(async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', (route) =>
     route.fulfill({ contentType: 'text/css', body: '' }),
@@ -34,8 +43,9 @@ test('required delivery smoke from onboarding through clearing local data', asyn
   await page.locator('[data-act="timer"][data-min="10"]').click();
   await page.keyboard.press('Escape');
   await page.locator('#cMix').click();
-  await page.locator('#mix-amb').fill('65');
-  await expect(page.locator('#mxo-amb')).toHaveText('65%');
+  await expect(page.locator('#mix-amb')).toHaveCount(0);
+  await page.locator('#mix-harm').fill('65');
+  await expect(page.locator('#mxo-harm')).toHaveText('65%');
   await page.keyboard.press('Escape');
   await page.locator('#pClose').click();
   await page.locator('[data-to="favorites"]').click();
@@ -49,7 +59,7 @@ test('required delivery smoke from onboarding through clearing local data', asyn
   await page.locator('[data-act="clear-yes"]').click();
   await expect(page.locator('[data-screen="onboard"]')).toBeVisible();
 });
-test('all seven live player views pass accessibility and fit the screen', async ({
+test('all eight live player views pass accessibility and fit the screen', async ({
   page,
 }, info) => {
   await page.locator('[data-act="ob-done"]').click();
@@ -69,6 +79,20 @@ test('all seven live player views pass accessibility and fit the screen', async 
     await page.screenshot({
       path: `tests/e2e/__screenshots__/t8-player-${id}-${info.project.name}.png`,
     });
+    if (id === 'temple') {
+      // 晨钟's own panel (DESIGN §8.15) also passes and fits.
+      await page.locator('#cTemple').click();
+      await expect(page.locator('#sheet .tp-track')).toBeVisible();
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations.filter(
+          (v) => v.impact === 'serious' || v.impact === 'critical',
+        ),
+      ).toEqual([]);
+      await page.screenshot({
+        path: `tests/e2e/__screenshots__/t17-temple-sheet-${info.project.name}.png`,
+      });
+      await page.keyboard.press('Escape');
+    }
   }
 });
 test('real Chrome main-thread work remains below fifteen percent while playing', async ({

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-single/
+dist-wechat/
 coverage/
 playwright-report/
 test-results/

@@ -11,7 +11,7 @@ export type Screen =
   | 'stats'
   | 'settings'
   | 'onboard';
-export type Sheet = 'timer' | 'vol' | 'mix' | 'feedback' | 'scenes';
+export type Sheet = 'timer' | 'vol' | 'mix' | 'feedback' | 'scenes' | 'temple';
 export interface ViewState {
   store: Store;
   selected: ModuleId;

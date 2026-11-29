@@ -17,14 +17,6 @@ export function deep(M: ModuleCtx, ph: Phase, bias: Bias): void {
     wet: 0.1,
     layer: 'bass',
   });
-  M.noise('brown', {
-    layer: 'amb',
-    level: 0.12,
-    freq: 450,
-    lfoRate: 0.05,
-    lfoDepth: 150,
-    wet: 0.05,
-  });
   M.seq(
     (t) =>
       M.pad(
@@ -38,6 +30,7 @@ export function deep(M: ModuleCtx, ph: Phase, bias: Bias): void {
           release: 8,
           cutoff: 700,
           type: 'sine',
+          detune: 0,
         },
       ),
     () => beat * 16,

@@ -14,8 +14,17 @@ export interface Current {
   key: string;
   bpm: number;
 }
+/** 晨钟's two switches in the player (DESIGN §8.15). */
+export type TempleDistance = 'yard' | 'far' | 'farther';
+export type TempleService = 'once' | 'often' | 'off';
+export interface TempleSettings {
+  distance: TempleDistance;
+  service: TempleService;
+}
 export interface StartOptions {
   phaseOverride?: PhaseId;
+  /** 晨钟 only: distance of the 早课 and how often it comes. */
+  temple?: TempleSettings;
   crossfade?: number;
   bias?: Bias;
   mix?: Partial<Record<Layer, number>>;

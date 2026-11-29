@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import type { ModuleId } from '../../src/content/types';
 import type {} from './fixtures/noise';
 
 test('a bounded noise bed is silent outside its requested window', async ({
@@ -14,7 +13,7 @@ test('a bounded noise bed is silent outside its requested window', async ({
   expect(result.after).toBeLessThan(1e-7);
 });
 
-test('six noise beds have no fixed repetition and survive a stalled scheduler', async ({
+test('remaining noise beds have no fixed repetition and survive a stalled scheduler', async ({
   page,
 }, info) => {
   test.setTimeout(240000);
@@ -25,14 +24,7 @@ test('six noise beds have no fixed repetition and survive a stalled scheduler', 
   await page.goto('/tests/e2e/fixtures/noise.html');
   await page.waitForFunction(() => Boolean(window.noiseTests));
   const results = [];
-  for (const id of [
-    'focus',
-    'deep',
-    'relax',
-    'sleep',
-    'recovery',
-    'cradle',
-  ] as ModuleId[]) {
+  for (const id of ['relax', 'sleep', 'recovery'] as const) {
     const continuous = await page.evaluate(
       (id) => window.noiseTests.noiseOnly(id, false),
       id,
@@ -64,16 +56,13 @@ test('six noise beds have no fixed repetition and survive a stalled scheduler', 
   for (const channel of loop)
     expect(channel.maximum).toBeGreaterThanOrEqual(0.95);
   // Diagnostic only: never substitute this result for the unchanged recipe.
-  for (const id of ['relax', 'cradle'] as ModuleId[]) {
-    const withoutLfo = await page.evaluate(
-      (id) => window.noiseTests.noiseOnly(id, true, true),
-      id,
-    );
-    await info.attach(`${id}-without-lfo-diagnostic`, {
-      body: JSON.stringify(withoutLfo),
-      contentType: 'application/json',
-    });
-  }
+  const withoutLfo = await page.evaluate(() =>
+    window.noiseTests.noiseOnly('relax', true, true),
+  );
+  await info.attach('relax-without-lfo-diagnostic', {
+    body: JSON.stringify(withoutLfo),
+    contentType: 'application/json',
+  });
 });
 
 test('ported metrics match the original on the same 240 second reference buffer', async ({

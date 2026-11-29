@@ -1,5 +1,6 @@
 import type { ModuleId, SceneId } from './types';
 export { ACTION_COPY } from './action-copy';
+export { TEMPLE_COPY, TEMPLE_LAYERS } from './temple-copy';
 export {
   UI_COPY,
   FILTERS,
@@ -32,6 +33,7 @@ export const GOALS = [
   ['relax', '放松一下'],
   ['sleep', '入睡'],
   ['recovery', '运动后恢复'],
+  ['temple', '听山寺的清晨'],
   ['cradle', '哄宝宝睡'],
   ['wobble', '陪孩子玩'],
 ] as const;
@@ -42,11 +44,13 @@ export const PHASES = [
   ['深夜', '22–05', '沉入安静', '最慢最暗，适合入睡'],
 ] as const;
 export const LAYERS = [
-  ['amb', '环境', '噪声、雨声、潮汐'],
+  ['amb', '环境', '雨声、海浪、风'],
   ['harm', '和声', '长音和和弦'],
   ['mel', '旋律', '拨弦、八音盒、风铃'],
   ['bass', '低音', '根音和弹跳低音'],
 ] as const;
+/** Soundscapes with nothing on the ambient layer: their mixer leaves that slider out. */
+export const NO_AMBIENT: readonly ModuleId[] = ['focus', 'deep', 'cradle'];
 export const FB_REASONS = [
   ['loud', '太吵'],
   ['plain', '太单调'],
@@ -60,6 +64,7 @@ export const INTENT_RULES: readonly (readonly [ModuleId, RegExp])[] = [
   ['wobble', /玩|开心|无聊|小孩|画画|涂鸦|fun|play/i],
   ['sleep', /睡|失眠|躺|sleep|bed/i],
   ['deep', /代码|编程|写|论文|debug|考试|复习|作业|code|deep/i],
+  ['temple', /寺|晨钟|钟声|敲钟|早课|诵经|念经|念佛|心经|禅|temple|monk/i],
   ['recovery', /累|恢复|运动|跑步|健身|午休|疲|recover/i],
   ['relax', /休息|放松|冥想|散步|茶|放空|发呆|焦虑|紧张|relax/i],
   ['focus', /读|学习|工作|看书|阅读|背|focus|study|work/i],

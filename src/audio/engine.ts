@@ -8,7 +8,13 @@ import { ramp } from './automation';
 import { testTone } from './test-tone';
 import { recipes } from './recipes';
 import type { Current, Quality, Ripple, StartOptions } from './types';
-import { sampleCache, type SampleBuffers, type SampleLease } from './samples';
+import {
+  sampleCache,
+  type SampleBuffers,
+  type SampleId,
+  type SampleLease,
+} from './samples';
+import { TEMPLE_DEFAULTS } from './recipes/temple-space';
 import type { SleepRecordings } from './types';
 import { awaitRecordings, sleepPreview } from './sleep/loading';
 interface EngineOptions {
@@ -79,6 +85,9 @@ export function createEngine({
     const g = ensure(),
       token = ++startToken;
     pending = undefined;
+    // The fading sources retain their buffers; free the cache slots before loading the next scene.
+    if (current?.id === 'temple' && id !== 'temple')
+      current.releaseHeldSamples();
     if (id !== 'sleep') return begin(id, seed, opts);
     const canFetch =
       recorded &&
@@ -127,7 +136,6 @@ export function createEngine({
       tempo: phase.tempo * bias.tempo,
       bright: phase.bright * bias.bright,
     };
-    // The older fading module is detached before another pair is created.
     fading?.dispose();
     fading = current;
     current = new ModuleCtx(id, seed, {
@@ -148,6 +156,14 @@ export function createEngine({
           ? samples?.acquire(id === 'relax' ? 'sea-a' : 'rain-a')
           : undefined,
       onSegment,
+      ...(id === 'temple'
+        ? {
+            temple: {
+              acquire: (sample: SampleId) => samples?.acquire(sample),
+              settings: opts.temple ?? TEMPLE_DEFAULTS,
+            },
+          }
+        : {}),
       ...(sleepRecordings ? { recordings: sleepRecordings } : {}),
       ...(leases ? { leases } : {}),
       ...(import.meta.env.DEV && opts.age ? { ageOffset: opts.age } : {}),
@@ -243,6 +259,9 @@ export function createEngine({
     },
     setMix: (layer: Layer, value: number): void =>
       current?.setMix(layer, value),
+    /** A live switch of the playing recipe (晨钟: 'distance', 'service'). */
+    control: (name: string, value: unknown): void =>
+      current?.control?.(name, value),
     setQuality: (value: Quality): void => {
       quality = value;
       if (graph) {

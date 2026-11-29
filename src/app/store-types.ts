@@ -1,4 +1,5 @@
 import type { Feedback, Layer, ModuleId } from '../content/types';
+import type { TempleDistance, TempleService } from '../audio/types';
 
 export interface Song {
   id: ModuleId;
@@ -18,6 +19,8 @@ export interface Store {
     timerEnd: 'fade' | 'wake';
     quality: 'standard' | 'lite';
     haptics: boolean;
+    templeDistance: TempleDistance;
+    templeService: TempleService;
   };
   last: ModuleId;
   mix: Partial<Record<ModuleId, Partial<Record<Layer, number>>>>;

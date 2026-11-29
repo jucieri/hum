@@ -4,7 +4,7 @@
 
 [打开 hum，免登录体验](https://hum-soundscapes-xzy.racing-sloth-1300.chatgpt.site) · [GitHub 源码与版本历史](https://github.com/jucieri/hum)
 
-原生 DOM + TypeScript 的实时合成声景应用。七个声景、定时与渐醒、五种场景、收藏、反馈和本地统计。乐器和旋律由 Web Audio 实时合成；恢复、放松和睡眠按需加载已登记许可的自然声，没有素材时自动合成。没有运行时依赖。
+原生 DOM + TypeScript 的实时合成声景应用。八个声景、定时与渐醒、五种场景、收藏、反馈和本地统计。乐器和旋律由 Web Audio 实时合成；恢复、放松、睡眠和晨钟按需加载声音素材，来源与许可见设置中的「声音素材」。没有运行时依赖。
 
 ## 开发历程
 
@@ -13,6 +13,8 @@
 - **2026-10-23 · 睡眠 v10。** 更新睡眠声景，引入已登记许可的自然录音，并修正定时淡出。[睡眠验收提交](https://github.com/jucieri/hum/commit/ba3e9d8fd7b590717c9b6b70e1db489494cee261)
 - **2026-10-26 · 公开试用。** 网页开放免登录访问，并验证匿名访问和离线播放。[公开试用提交](https://github.com/jucieri/hum/commit/cbb8a775d422a7be3c7ba51b8e345cc595349c9f)
 - **2026-11-29 · 腾讯云预览。** EdgeOne Makers 上部署了同一版网页。大陆手机已试开带授权参数的预览，访问条件和资源校验见[部署记录](docs/DEPLOYMENT.md)。
+
+- **2026-11-30 · 晨钟。** 首页列出全部八个声景，晨钟可调远近与早课频率。新增微信网页构建。
 
 ## 运行
 
@@ -35,13 +37,15 @@ npm run dev
 npm run check
 npm run e2e
 npm run build
+npm run build:wechat
 npm run build:single
 ```
 
 - `check`：TypeScript、单元测试与覆盖率、格式检查。
-- `e2e`：构建两种版本，在本机 Chrome 运行界面、音频离线渲染、Canvas、无障碍、手势和离线缓存检查。
+- `e2e`：构建三种版本，在本机 Chrome 运行界面、音频离线渲染、Canvas、无障碍、手势和离线缓存检查。
 - `dist/`：普通站点版本。通过 HTTPS 或 localhost 提供服务，首次打开后缓存应用壳；后续断网也可打开和播放。开发服务器不注册缓存。
-- `dist-single/index.html`：自包含单文件，可直接双击。没有 manifest 或 service worker。
+- `dist-wechat/`：供腾讯云等静态托管的微信网页版，含晨钟和音频，跳过 Service Worker 注册以减少旧版本缓存。打包时将目录内的文件放在 ZIP 根层。
+- `dist-single/index.html`：自包含单文件，可直接双击。没有 manifest、Service Worker 或需要音频素材的晨钟。
 
 字体链接保留原型的 Google Fonts；断网时使用本机回退字体。声音、收藏和统计不依赖联网，不上传数据。普通版本首次缓存完成前不能保证离线打开。
 
@@ -51,7 +55,7 @@ npm run build:single
 
 | 目录                    | 内容                                   |
 | ----------------------- | -------------------------------------- |
-| `src/audio/`            | 确定性音频引擎、四层混音与七个配方     |
+| `src/audio/`            | 确定性音频引擎、混音与八个声景配方     |
 | `src/visual/`           | Canvas 画面与音频事件涟漪              |
 | `src/app/`              | 状态、计时、场景、存储、手势与系统集成 |
 | `src/ui/`               | 页面、播放器、抽屉和事件委托           |
@@ -69,7 +73,7 @@ npm run build:single
 
 原交接 README 按原字节保存在 `docs/HANDOFF.md`。实现状态看 `docs/TASKS.md`，差异及取舍看 `docs/QUESTIONS.md`，测试证据看 `docs/CHANGELOG.md`。交给 Claude 的材料说明见 `docs/REVIEW.md`。
 
-设计方复核见 `docs/REVIEW-2026-10-13.md` 和 `docs/REVIEW-2026-10-13-T9.md`，当前规则为 DESIGN v0.6，新增方案见 `docs/SOUND_PLAN-2026-10-14.md`。T10 修复定时结束的中断误报和字体阻塞首屏；T13 新增开屏涟漪，开启减少动效时仍静止。最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
+设计方复核见 `docs/REVIEW-2026-10-13.md` 和 `docs/REVIEW-2026-10-13-T9.md`，当前规则为 DESIGN v0.7，新增方案见 `docs/SOUND_PLAN-2026-10-14.md`。T10 修复定时结束的中断误报和字体阻塞首屏；T13 新增开屏涟漪，开启减少动效时仍静止。最新测试结果见 `docs/VALIDATION.md`。T8 用户确认七个声景两版没区别，历史听感记录见 `docs/AUDIO_REVIEW.md`。
 
 T11、T12、T15 已完成；T15 的独立中端手机性能测量按用户决定免除。T14 沿用设计方的测量记录。T16 已按用户授权开放公开试用，匿名访问和离线播放通过，手机锁屏等十项记录继续收集。睡眠参考试听入口是 `/dev/sleep-reference/sleep-ab.html`，正式应用从 `/` 进入。当前结果见 `docs/VALIDATION.md`。
 

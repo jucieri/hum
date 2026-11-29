@@ -7,7 +7,8 @@ test.beforeEach(async ({ page }) => {
   await page.waitForFunction(() => Boolean(window.visualTests));
 });
 
-for (const module of MODS)
+// 晨钟 (2026-11-29) has no prototype drawing; it is checked on its own below.
+for (const module of MODS.filter((m) => m.id !== 'temple'))
   test(`${module.id}: canvas matches reference at 3 seconds`, async ({
     page,
   }, info) => {
@@ -33,6 +34,36 @@ for (const module of MODS)
     );
     expect(reduced.motion).toBe(0.3);
   });
+
+test('temple: its own scene draws within the path budget at any aspect ratio', async ({
+  page,
+}, info) => {
+  const normal = await page.evaluate(() => window.visualTests.scene('temple'));
+  expect(normal.motion).toBe(1);
+  expect(normal.points).toBeLessThanOrEqual(1200);
+  expect(normal.drawn).toBeGreaterThan(0.005);
+  await page.screenshot({
+    path: `tests/e2e/__screenshots__/t4-temple-${info.project.name}.png`,
+  });
+  const reduced = await page.evaluate(() =>
+    window.visualTests.scene('temple', true),
+  );
+  expect(reduced.motion).toBe(0.3);
+  const wide = await page.evaluate(() => {
+    const v = window.visualTests;
+    v.actual.style.width = '1280px';
+    v.actual.style.maxWidth = 'none';
+    v.actual.style.height = '180px';
+    v.audio.events = Array.from({ length: 80 }, (_, i) => ({
+      at: 2.9,
+      x: 0.5,
+      y: 0.5,
+      s: 1 + i / 40,
+    }));
+    return v.scene('temple');
+  });
+  expect(wide.points).toBeLessThanOrEqual(1200);
+});
 
 test('closed and hidden players stop animation; frame work stays under budget', async ({
   page,

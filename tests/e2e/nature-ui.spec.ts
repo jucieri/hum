@@ -54,15 +54,18 @@ test('credits expand inline, remain accessible and fit both viewports', async ({
   await page.keyboard.press('Enter');
   await expect(page.locator('.credit-lines')).toBeVisible();
   await expect(page.locator('.credit-lines')).toContainText('Joseph SARDIN');
-  await expect(page.locator('.credit-lines > p')).toHaveCount(4);
+  // four for rain, the sea and sleep, four for 晨钟 (bell, birds, distant birds, eave bells)
+  await expect(page.locator('.credit-lines > p')).toHaveCount(8);
   await expect(page.locator('.credit-lines')).toContainText('Luftrum');
   await expect(page.locator('.credit-lines')).toContainText('felix.blume');
+  for (const author of ['Echograin', 'kvgarlic', 'xserra', 'abyssence'])
+    await expect(page.locator('.credit-lines')).toContainText(author);
   await expect(
-    page.getByRole('link', { name: '许可 · CC BY 4.0' }),
+    page.getByRole('link', { name: '许可 · CC BY 4.0' }).first(),
   ).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
   await expect(page.locator('.credit-lines a').last()).toHaveAttribute(
     'href',
-    'https://creativecommons.org/publicdomain/zero/1.0/',
+    'https://creativecommons.org/publicdomain/mark/1.0/',
   );
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.filter(

@@ -9,7 +9,10 @@ test('reference and migrated listening controls work from user gestures', async 
   page.on('pageerror', (error) => errors.push(error.message));
   for (const engine of ['reference', 'migrated']) {
     await page.goto(`/dev/audio-review.html?engine=${engine}`);
+    if (engine === 'reference')
+      await expect(page.locator('[data-id="temple"]')).toHaveCount(0);
     for (const module of MODS) {
+      if (engine === 'reference' && module.id === 'temple') continue;
       await page.getByRole('button', { name: module.zh, exact: true }).click();
       await expect(page.getByRole('status')).toHaveText(
         COPY.playing + module.zh,

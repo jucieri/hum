@@ -4,6 +4,7 @@ import './styles/components.css';
 import './styles/screens.css';
 import './styles/additions.css';
 import './styles/credits.css';
+import './styles/temple.css';
 import { boot } from './app/boot';
 import { registerPwa } from './app/pwa';
 boot();

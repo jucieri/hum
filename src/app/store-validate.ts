@@ -43,6 +43,14 @@ export function readPreferences(
     timerEnd: p.timerEnd === 'wake' ? 'wake' : 'fade',
     quality: p.quality === 'lite' ? 'lite' : 'standard',
     haptics: typeof p.haptics === 'boolean' ? p.haptics : true,
+    templeDistance:
+      p.templeDistance === 'yard' || p.templeDistance === 'far'
+        ? p.templeDistance
+        : 'farther',
+    templeService:
+      p.templeService === 'once' || p.templeService === 'off'
+        ? p.templeService
+        : 'often',
   };
 }
 export function readMix(raw: unknown): Store['mix'] {

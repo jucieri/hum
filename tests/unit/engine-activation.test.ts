@@ -24,7 +24,8 @@ const activation: { isActive?: boolean; hasBeenActive?: boolean } = {
 };
 let audio: TestAudioContext;
 let gain: {
-  cancelAndHoldAtTime: ReturnType<typeof vi.fn>;
+  cancelScheduledValues: ReturnType<typeof vi.fn>;
+  setValueAtTime: ReturnType<typeof vi.fn>;
   linearRampToValueAtTime: ReturnType<typeof vi.fn>;
 };
 beforeEach(() => {
@@ -35,7 +36,11 @@ beforeEach(() => {
   vi.stubGlobal('navigator', { userActivation: activation });
   vi.stubGlobal('AudioContext', TestAudioContext);
   vi.stubGlobal('OfflineAudioContext', class {});
-  gain = { cancelAndHoldAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() };
+  gain = {
+    cancelScheduledValues: vi.fn(),
+    setValueAtTime: vi.fn(),
+    linearRampToValueAtTime: vi.fn(),
+  };
   vi.mocked(createGraph).mockImplementation((ctx) => {
     audio = ctx as unknown as TestAudioContext;
     return { ctx, master: { gain }, dispose: vi.fn() } as unknown as ReturnType<

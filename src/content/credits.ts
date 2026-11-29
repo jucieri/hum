@@ -38,4 +38,37 @@ export const CREDITS = [
     license: 'CC0 1.0',
     licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   },
+  // Temple sources verified on their pages on 2026-11-29 (public/audio/LICENSES.md).
+  {
+    title: '晨钟 · 钟',
+    author: 'Echograin',
+    source: 'freesound.org',
+    url: 'https://freesound.org/people/Echograin/sounds/843521/',
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    title: '晨钟 · 晨鸟',
+    author: 'kvgarlic',
+    source: 'freesound.org',
+    url: 'https://freesound.org/people/kvgarlic/sounds/156826/',
+    license: 'CC0 1.0',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  },
+  {
+    title: '晨钟 · 远处鸟群',
+    author: 'xserra',
+    source: 'freesound.org',
+    url: 'https://freesound.org/people/xserra/sounds/162105/',
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    title: '晨钟 · 檐铃',
+    author: 'abyssence',
+    source: 'Radio Aporee',
+    url: 'https://archive.org/details/aporee_51964_59337',
+    license: '公有领域',
+    licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
+  },
 ];

@@ -46,7 +46,7 @@ export function playerActions(app: AppContext, player: Playback): Actions {
     },
     sheet: (el) => {
       if (
-        ['timer', 'vol', 'mix', 'feedback', 'scenes'].includes(
+        ['timer', 'vol', 'mix', 'feedback', 'scenes', 'temple'].includes(
           el.dataset.name ?? '',
         )
       )

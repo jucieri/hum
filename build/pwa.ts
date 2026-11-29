@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-export function pwa(): Plugin {
+export function pwa(offline = true): Plugin {
   return {
     name: 'hum-local-shell',
     apply: 'build',
@@ -20,6 +20,7 @@ export function pwa(): Plugin {
       ];
     },
     generateBundle(_options, bundle) {
+      if (!offline) return;
       const assets = Object.keys(bundle).filter((name) =>
         /\.(?:js|css)$/.test(name),
       );

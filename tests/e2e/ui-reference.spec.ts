@@ -85,6 +85,12 @@ test('matches the prototype layout after documented hard-rule substitutions', as
     });
     await expect(page.locator(`[data-screen="${screen}"]`)).toBeVisible();
     const root = `[data-screen="${screen}"]`;
+    if (screen === 'library')
+      // 晨钟 (2026-11-29) adds one soundscape row after 恢复.
+      await reference
+        .locator(`${root} .list .row`)
+        .nth(4)
+        .evaluate((row) => row.after(row.cloneNode(true)));
     await compare(
       screen,
       screen === 'home'
@@ -144,6 +150,12 @@ test('matches the prototype layout after documented hard-rule substitutions', as
     ['scenes', '#cScn'],
   ]) {
     for (const p of [page, reference]) await p.locator(trigger!).click();
+    if (name === 'mix')
+      // Focus has no ambient layer since 2026-11-11, so its mixer leaves that slider out.
+      await reference
+        .locator('#sheet .mix-row')
+        .first()
+        .evaluate((row) => row.remove());
     if (name === 'scenes') {
       // T6 adds an explicit repeat control under the pomodoro row.
       await reference
@@ -175,6 +187,16 @@ test('matches the prototype layout after documented hard-rule substitutions', as
     await p.locator('[data-act="ob-again"]').click();
   }
   for (let step = 0; step < 3; step++) {
+    // 晨钟 (2026-11-29) adds one goal after 运动后恢复.
+    if (await reference.locator('.goal').count())
+      await reference
+        .locator('.goal')
+        .nth(4)
+        .evaluate((goal) => {
+          const extra = goal.cloneNode(true) as HTMLElement;
+          extra.querySelector('span')!.textContent = '听山寺的清晨';
+          goal.after(extra);
+        });
     await compare(`onboard-${step}`, ['.ob-top', '.ob-body', '.ob-foot']);
     await page.screenshot({
       path: `tests/e2e/__screenshots__/t5-onboard-${step}-${info.project.name}.png`,

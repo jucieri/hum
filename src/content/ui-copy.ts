@@ -145,6 +145,16 @@ export const PREFERENCE_OPTIONS = {
     ['on', '开'],
     ['off', '关'],
   ],
+  templeDistance: [
+    ['yard', '院子对面'],
+    ['far', '远一点'],
+    ['farther', '更远'],
+  ],
+  templeService: [
+    ['once', '一次'],
+    ['often', '偶尔'],
+    ['off', '不要'],
+  ],
 } as const;
 export const SETTINGS_COPY = {
   playback: '播放',

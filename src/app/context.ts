@@ -11,7 +11,7 @@ export interface AppContext {
   view: ReturnType<typeof createView>;
   save(): void;
   flush(): void;
-  toast(message: string, undo?: () => void): void;
+  toast(message: string, undo?: () => void, seconds?: number): void;
   go(name: Screen): void;
   motion(): void;
 }

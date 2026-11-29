@@ -58,6 +58,8 @@ export class ModuleCtx {
   /** Context time at which this module was created. */
   readonly t0: number;
   alive = true;
+  control?: (name: string, value: unknown) => void;
+  private readonly held: SampleLease[] = [];
   key = '';
   bpm = 0;
   constructor(
@@ -184,6 +186,13 @@ export class ModuleCtx {
         o,
       ),
     );
+  hold(lease: SampleLease): SampleLease {
+    this.held.push(lease);
+    return lease;
+  }
+  releaseHeldSamples(): void {
+    this.held.splice(0).forEach((lease) => lease.release());
+  }
   loadNature(): void {
     this.nature?.begin();
   }
@@ -254,6 +263,7 @@ export class ModuleCtx {
   stop(seconds = 2.5): void {
     this.nature?.release();
     this.options.leases?.forEach((lease) => lease.release());
+    this.releaseHeldSamples();
     this.alive = false;
     clearInterval(this.interval);
     this.interval = undefined;
@@ -267,6 +277,7 @@ export class ModuleCtx {
   dispose(): void {
     this.nature?.release();
     this.options.leases?.forEach((lease) => lease.release());
+    this.releaseHeldSamples();
     this.alive = false;
     clearInterval(this.interval);
     clearTimeout(this.cleanup);

@@ -26,6 +26,7 @@ import { SCN } from '../content/scenes';
 import { WISDOM } from '../content/wisdom';
 import type { AppContext } from './context';
 import { gestures } from './gestures';
+import { sidewaysRows } from './rows';
 import { system } from './system';
 export function boot(): void {
   document.body.innerHTML = shell();
@@ -150,6 +151,7 @@ export function boot(): void {
   });
   keyboard(app, player);
   gestures(app, player);
+  sidewaysRows();
   system(app, player);
   window.addEventListener('hashchange', route);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener(

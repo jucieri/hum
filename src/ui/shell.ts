@@ -1,4 +1,4 @@
-import { COPY, UI_COPY as C } from '../content/copy';
+import { COPY, UI_COPY as C, TEMPLE_COPY } from '../content/copy';
 import { MODS } from '../content/modules';
 import { UI, brand, icon } from './icons';
 export function shell(): string {
@@ -9,7 +9,7 @@ export function shell(): string {
   <div class="p-head"><div class="p-en" id="pEn"></div><h2 id="pTitle"></h2><div class="p-sub" id="pSub"></div><div class="p-meta" id="pMeta"></div><p class="p-info" id="pDesc" hidden></p></div>
   <div class="p-stage" id="stage"><canvas id="cv" aria-hidden="true"></canvas><button class="wisdom" id="wisdom" data-act="wisdom-save" hidden></button></div>
   <div class="carousel" id="carousel" aria-label="${C.selectSoundscape}">${MODS.map((m) => `<button class="c-item" data-act="carousel" data-id="${m.id}" aria-label="${m.zh}">${icon(m.id)}</button>`).join('')}</div>
-  <div class="p-chips"><button class="pill" data-act="sheet" data-name="feedback" id="cFb">${UI.note}${C.feedback}</button><button class="pill" data-act="sheet" data-name="mix" id="cMix">${UI.sliders}${C.mix}</button><button class="pill" data-act="sheet" data-name="scenes" id="cScn">${UI.steps}${C.scenes}</button></div>
+  <div class="p-chips"><button class="pill" data-act="sheet" data-name="feedback" id="cFb">${UI.note}${C.feedback}</button><button class="pill" data-act="sheet" data-name="mix" id="cMix">${UI.sliders}${C.mix}</button><button class="pill" data-act="sheet" data-name="scenes" id="cScn">${UI.steps}${C.scenes}</button><button class="pill" data-act="sheet" data-name="temple" id="cTemple" hidden>${TEMPLE_COPY.chip}</button></div>
   <div class="p-status" id="pStatus"></div><div class="p-ctrl"><button class="round light" data-act="toggle" id="pPlay" aria-label="${C.play}">${UI.play}</button><button class="round" data-act="regen" id="pRegen" aria-label="${C.regenerate}">${UI.regen}</button><button class="round" data-act="sheet" data-name="timer" id="pTimer" aria-label="${C.timer}">${UI.timer}</button><button class="round" data-act="sheet" data-name="vol" id="pVol" aria-label="${C.volume}">${UI.vol}</button></div><p class="keyboard-hints">${C.desktopKeys}</p></div></div>
   <div class="sheet-layer" id="sheetLayer" inert><div class="sheet-bg" data-act="close-sheet" aria-hidden="true"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="${C.panel}"></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
 }
