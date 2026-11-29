@@ -12,6 +12,7 @@
 - **2026-10-14 · 动效迭代。** 通过 iPhone 试用收集反馈，补充开屏涟漪和减少动效支持。[开屏动效提交](https://github.com/jucieri/hum/commit/a4738ab58fc5f002c2ce5d9e6932f466664e5a47)
 - **2026-10-23 · 睡眠 v10。** 更新睡眠声景，引入已登记许可的自然录音，并修正定时淡出。[睡眠验收提交](https://github.com/jucieri/hum/commit/ba3e9d8fd7b590717c9b6b70e1db489494cee261)
 - **2026-10-26 · 公开试用。** 网页开放免登录访问，并验证匿名访问和离线播放。[公开试用提交](https://github.com/jucieri/hum/commit/cbb8a775d422a7be3c7ba51b8e345cc595349c9f)
+- **2026-11-29 · 腾讯云预览。** EdgeOne Makers 上部署了同一版网页。大陆手机已试开带授权参数的预览，访问条件和资源校验见[部署记录](docs/DEPLOYMENT.md)。
 
 ## 运行
 
